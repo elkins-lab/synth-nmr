@@ -38,7 +38,7 @@ ml = [
     # declares no torch constraint of its own, so without this cap pip pairs
     # them and `pip install "synth-nmr[ml]"` installs a combination that cannot
     # run. Lift it once torch-geometric supports 2.16.
-    "torch>=2.0.0,<2.16",
+    "torch>=2.0.0,<2.17",
     "torch-geometric>=2.3.0",
     "scikit-learn>=1.0.0",
 ]
