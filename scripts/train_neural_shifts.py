@@ -49,24 +49,6 @@ logger = logging.getLogger(__name__)
 NUCLEUS_ORDER = ["HA", "CA", "CB", "C", "N", "H"]
 
 
-def load_pdb_directory(pdb_dir: str):
-    """Load all .pdb files from a directory as biotite AtomArrays."""
-    import biotite.structure.io.pdb as pdb_io
-
-    structures = []
-    for fname in sorted(os.listdir(pdb_dir)):
-        if not fname.endswith(".pdb"):
-            continue
-        path = os.path.join(pdb_dir, fname)
-        try:
-            struct = pdb_io.PDBFile.read(path).get_structure(model=1)
-            structures.append(struct)
-        except Exception as e:
-            logger.warning("Skipping %s: %s", fname, e)
-    logger.info("Loaded %d PDB files from %s", len(structures), pdb_dir)
-    return structures
-
-
 # ---------------------------------------------------------------------------
 # Dataset building
 # ---------------------------------------------------------------------------
@@ -271,14 +253,8 @@ def evaluate(model, X_test, y_test):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Train NeuralShiftPredictor on Experimental Data")
-    # Data sources (mutually exclusive)
-    data_grp = parser.add_mutually_exclusive_group()
-    data_grp.add_argument(
-        "--experimental-data",
-        action="store_true",
-        default=True,
-        help="Download and use experimental BMRB/PDB reference pairs (default).",
+    parser = argparse.ArgumentParser(
+        description="Train NeuralShiftPredictor on experimental BMRB/PDB reference pairs"
     )
     # Training hyperparameters
     parser.add_argument("--epochs", type=int, default=200, help="Training epochs")
