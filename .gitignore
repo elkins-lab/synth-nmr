@@ -80,7 +80,9 @@ dmypy.json
 # Ruff
 .ruff_cache/
 
-# PyPi publish script
+# Local PyPI publish script. Not part of the release process: releases
+# happen by pushing a v*.*.* tag, which triggers .github/workflows/publish.yml.
+# See docs/development/release_process.md.
 publish.sh
 
 # mkdocs documentation

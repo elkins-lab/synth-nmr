@@ -23,6 +23,15 @@ jobs:
       - name: Install build tools
         run: pip install build
 
+      # publish.sh used to run the suite before uploading, and pushing a tag
+      # is now the only release action, so the gate moves here. A tag can be
+      # pushed at any commit, including one whose test run never finished or
+      # was never triggered, so this does not duplicate test.yml.
+      - name: Run the test suite
+        run: |
+          pip install -e ".[dev]"
+          pytest -q
+
       - name: Build wheel and source distribution
         run: python -m build
 
