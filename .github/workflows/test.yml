@@ -10,13 +10,21 @@ on:
 permissions:
   contents: read
 
+# Supersede a pull request's earlier runs rather than letting an outdated one
+# keep burning runners. Pushes to master are left alone, so every merged commit
+# keeps a complete run of its own.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # macOS runs in tests-macos.yml: see the comment there.
+        os: [ubuntu-latest, windows-latest]
         python-version: ["3.11", "3.12", "3.13", "3.14"]
         numpy-version: ["1.26.4", "2.2.6", "2.3.5"]
         exclude:
@@ -38,16 +46,6 @@ jobs:
 
         - os: windows-latest
           python-version: '3.14'
-
-          # macOS runners are capacity-constrained: test only the oldest and
-          # newest supported Python there (3.11/NumPy 1.x, 3.14/NumPy 2.3).
-        - os: macos-latest
-          python-version: "3.12"
-        - os: macos-latest
-          python-version: "3.13"
-        - os: macos-latest
-          python-version: "3.14"
-          numpy-version: "2.2.6"
 
         include:
           # One job installs the optional [ml] stack. Without it torch is never
