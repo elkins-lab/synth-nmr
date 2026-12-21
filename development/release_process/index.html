@@ -1571,63 +1571,57 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#automated-deployment-script" class="md-nav__link">
+  <a href="#1-prepare-the-release-on-a-branch" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Automated Deployment Script
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Automated Deployment Script">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#1-bump-the-version" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        1. Bump the Version
+        1. Prepare the release on a branch
       
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
-  <a href="#2-update-the-changelog" class="md-nav__link">
+      
+        <li class="md-nav__item">
+  <a href="#2-push-the-tag" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Update the Changelog
+        2. Push the tag
       
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
-  <a href="#3-run-the-publish-script" class="md-nav__link">
+      
+        <li class="md-nav__item">
+  <a href="#3-what-the-workflow-does" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Run the Publish Script
+        3. What the workflow does
       
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
-  <a href="#4-tag-the-release" class="md-nav__link">
+      
+        <li class="md-nav__item">
+  <a href="#4-verify-the-published-package" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Tag the Release
+        4. Verify the published package
       
     </span>
   </a>
   
 </li>
-        
-      </ul>
-    </nav>
+      
+        <li class="md-nav__item">
+  <a href="#if-something-goes-wrong" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        If something goes wrong
+      
+    </span>
+  </a>
   
 </li>
       
@@ -1674,63 +1668,57 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#automated-deployment-script" class="md-nav__link">
+  <a href="#1-prepare-the-release-on-a-branch" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Automated Deployment Script
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Automated Deployment Script">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#1-bump-the-version" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        1. Bump the Version
+        1. Prepare the release on a branch
       
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
-  <a href="#2-update-the-changelog" class="md-nav__link">
+      
+        <li class="md-nav__item">
+  <a href="#2-push-the-tag" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Update the Changelog
+        2. Push the tag
       
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
-  <a href="#3-run-the-publish-script" class="md-nav__link">
+      
+        <li class="md-nav__item">
+  <a href="#3-what-the-workflow-does" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Run the Publish Script
+        3. What the workflow does
       
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
-  <a href="#4-tag-the-release" class="md-nav__link">
+      
+        <li class="md-nav__item">
+  <a href="#4-verify-the-published-package" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Tag the Release
+        4. Verify the published package
       
     </span>
   </a>
   
 </li>
-        
-      </ul>
-    </nav>
+      
+        <li class="md-nav__item">
+  <a href="#if-something-goes-wrong" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        If something goes wrong
+      
+    </span>
+  </a>
   
 </li>
       
@@ -1755,34 +1743,105 @@
 
 
 <h1 id="release-process">Release Process</h1>
-<p>This document outlines the standardized process for releasing new versions of <code>synth-nmr</code> to PyPI.</p>
-<h2 id="automated-deployment-script">Automated Deployment Script</h2>
-<p>We use a unified <code>publish.sh</code> script to handle the build, test validation, and PyPI upload steps cleanly. This prevents human error and ensures that a release cannot happen if the tests or build steps fail.</p>
-<h3 id="1-bump-the-version">1. Bump the Version</h3>
-<p>Before deploying, ensure you have bumped the version number in both <code>pyproject.toml</code> and <code>synth_nmr/__init__.py</code>.</p>
-<h3 id="2-update-the-changelog">2. Update the Changelog</h3>
-<p>Log the new features and bug fixes in <code>CHANGELOG.md</code> under the new version header.</p>
-<h3 id="3-run-the-publish-script">3. Run the Publish Script</h3>
-<p>You can deploy to the <strong>Test PyPI</strong> environment to verify the build:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>./publish.sh<span class="w"> </span><span class="nb">test</span>
-</span></code></pre></div></p>
-<p>When you are ready to push to <strong>Production PyPI</strong>:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>./publish.sh<span class="w"> </span>prod
-</span></code></pre></div></p>
-<p>The script will automatically:
-1. Extract the current version from <code>pyproject.toml</code>.
-2. Run the entire <code>pytest</code> suite. <strong>It will immediately abort if any tests fail.</strong>
-3. Clean out old <code>/dist</code> and <code>/build</code> directories.
-4. Build the modern <code>.whl</code> and <code>.tar.gz</code> distributions.
-5. Prompt you for a final confirmation before pushing to PyPI.</p>
-<h3 id="4-tag-the-release">4. Tag the Release</h3>
-<p>Once published, commit the version bump and tag it on GitHub:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>git<span class="w"> </span>add<span class="w"> </span>pyproject.toml<span class="w"> </span>synth_nmr/__init__.py<span class="w"> </span>CHANGELOG.md
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"chore(release): bump version to vX.Y.Z"</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>git<span class="w"> </span>tag<span class="w"> </span>vX.Y.Z
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>master
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>vX.Y.Z
-</span></code></pre></div></p>
+<p>Releasing <code>synth-nmr</code> is one action: <strong>push a tag</strong>. Everything else is done by
+<code>.github/workflows/publish.yml</code>, which triggers on any tag matching <code>v*.*.*</code>.</p>
+<p>Do not upload to PyPI by hand. A release is irreversible — a version number on
+PyPI can never be reused, even after deleting the file — so the steps below
+exist to get everything right <em>before</em> the tag is pushed.</p>
+<h2 id="1-prepare-the-release-on-a-branch">1. Prepare the release on a branch</h2>
+<p>Four files carry the version, and tests enforce that they agree:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>What to change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pyproject.toml</code></td>
+<td><code>version = "X.Y.Z"</code></td>
+</tr>
+<tr>
+<td><code>synth_nmr/__init__.py</code></td>
+<td><code>__version__ = "X.Y.Z"</code></td>
+</tr>
+<tr>
+<td><code>CITATION.cff</code></td>
+<td><code>version:</code> and <code>date-released:</code></td>
+</tr>
+<tr>
+<td><code>CHANGELOG.md</code></td>
+<td>promote <code>## [Unreleased]</code> to <code>## [X.Y.Z] - YYYY-MM-DD</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>tests/test_citation.py</code> checks that <code>CITATION.cff</code> matches <code>pyproject.toml</code>,
+and that its <code>date-released</code> matches the date on the changelog entry. Both dates
+are written by hand ahead of time and then the release slips, so <strong>set them to
+the day you actually publish</strong>, not the day you prepare.</p>
+<p>Open a pull request and let CI finish. The tag should point at a commit whose
+test run is green.</p>
+<h2 id="2-push-the-tag">2. Push the tag</h2>
+<p>Once the pull request is merged:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>checkout<span class="w"> </span>master
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>git<span class="w"> </span>pull<span class="w"> </span>--ff-only<span class="w"> </span>origin<span class="w"> </span>master
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>git<span class="w"> </span>tag<span class="w"> </span>-a<span class="w"> </span>v0.12.0<span class="w"> </span>-m<span class="w"> </span><span class="s2">"synth-nmr 0.12.0"</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>v0.12.0
+</span></code></pre></div>
+<p>That is the release. The tag must be on <code>master</code>, and the <code>v</code> prefix is
+required — <code>0.12.0</code> without it does not match the trigger and nothing happens.</p>
+<h2 id="3-what-the-workflow-does">3. What the workflow does</h2>
+<table>
+<thead>
+<tr>
+<th>Job</th>
+<th>Steps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Build distribution</strong></td>
+<td>Runs the full test suite, builds the wheel and sdist, and verifies the trained checkpoint is present in <strong>both</strong>.</td>
+</tr>
+<tr>
+<td><strong>Publish to PyPI</strong></td>
+<td>Uploads via <a href="https://docs.pypi.org/trusted-publishers/">trusted publishing</a> (OIDC). No API token is stored anywhere.</td>
+</tr>
+<tr>
+<td><strong>Create GitHub Release</strong></td>
+<td>Extracts this version's changelog section as the release notes, titles it <code>synth-nmr X.Y.Z</code>, and attaches the distributions.</td>
+</tr>
+</tbody>
+</table>
+<p>The checkpoint check exists because <code>synth_nmr/models/neural_shifts_v1.pt</code> is
+data, not code: a packaging mistake drops it silently, the build still succeeds,
+and the published package falls back to <strong>random weights</strong>. Every 0.11.x release
+shipped that way. The job now fails instead of publishing.</p>
+<h2 id="4-verify-the-published-package">4. Verify the published package</h2>
+<p>The workflow passing means the upload succeeded, not that the artifact is
+correct. Install it from PyPI into a clean environment and check:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>/tmp/verify<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>/tmp/verify/bin/pip<span class="w"> </span>install<span class="w"> </span>--no-cache-dir<span class="w"> </span>synth-nmr<span class="o">==</span>X.Y.Z
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>/tmp/verify/bin/python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="s2">import os, synth_nmr</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="s2">from synth_nmr import neural_shifts as ns</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="s2">print(synth_nmr.__version__)</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="s2">print(os.path.getsize(ns._DEFAULT_CHECKPOINT))  # expect 86969, not a missing file</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="s2">"</span>
+</span></code></pre></div>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<p><strong>The tag was pushed with a mistake in it.</strong> PyPI is append-only, so the version
+is spent. Fix the problem and release the next patch version. Do not delete and
+re-push the tag: the distributions are already uploaded, and
+<code>gh-action-pypi-publish</code> is configured with <code>skip-existing: true</code>, so a re-run
+will quietly skip the upload and succeed without changing anything.</p>
+<p><strong>The workflow failed.</strong> Check which job. A failure in <em>Build distribution</em>
+means nothing was published and the tag can be deleted, fixed and re-pushed. A
+failure after that means the upload may already have happened — check
+<a href="https://pypi.org/project/synth-nmr/">PyPI</a> before doing anything else.</p>
+<p><strong>The GitHub Release is missing but PyPI has the version.</strong> The release job runs
+independently of the upload. Create it by hand with <code>gh release create</code>, using
+the changelog section as the body; the PyPI release is unaffected.</p>
 
 
 
