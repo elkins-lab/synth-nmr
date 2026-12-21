@@ -1,0 +1,75 @@
+name: Tests (macOS)
+
+# macOS has its own workflow so that its scheduling problems cannot redden the
+# Tests run.
+#
+# The jobs are not slow: measured over five runs they take 43 to 90 seconds.
+# Getting a macOS runner is the unreliable part — waits from nothing to ten
+# minutes, and when one never arrives GitHub cancels the job after about
+# fifteen. A cancelled job fails its run, and no job-level setting changes
+# that: continue-on-error covers a failed job, not a cancelled one, which was
+# confirmed on run 50858953868, where a cancelled macOS job failed the run with
+# continue-on-error active on it.
+#
+# While these jobs sat inside Tests, that made a red or missing macOS tick
+# meaningless, and a check carrying no information is worse than no check: it
+# invites merging past it, which happened on #30. Here a stalled macOS run is
+# visible as its own red mark, next to a Tests result that still means
+# something.
+#
+# This is a reporting change, not a coverage one. These jobs are not required
+# for a merge, so read this workflow before releasing or when touching
+# anything filesystem-related. The risk is small: there is no platform-specific
+# code in synth_nmr/ or tests/, Windows exercises the same path, case and
+# encoding differences on runners that schedule reliably, and macOS is the
+# maintainer's development platform, so the suite runs there on every local
+# change.
+
+on:
+  push:
+    branches: ["master", "main"]
+  pull_request:
+    branches: ["master", "main"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test-macos:
+    name: test (macos-latest, ${{ matrix.python-version }}, ${{ matrix.numpy-version }})
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest and newest supported Python only. macOS capacity is
+        # limited, so the middle versions are left to Linux and Windows.
+        include:
+        - python-version: "3.11"
+          numpy-version: "1.26.4"
+        - python-version: "3.14"
+          numpy-version: "2.3.5"
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v7
+      with:
+        python-version: ${{ matrix.python-version }}
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install "numpy==${{ matrix.numpy-version }}"
+        pip install -e ".[dev]"
+
+    # Only the tests run here. Ruff and mypy are platform-independent and
+    # already run in Tests, and coverage is uploaded from there, so repeating
+    # either would spend scarce macOS runner time on nothing. What this
+    # workflow exists to check is that the suite passes on macOS.
+    - name: Run tests (Pytest)
+      run: pytest tests/ -v
