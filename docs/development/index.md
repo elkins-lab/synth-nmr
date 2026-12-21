@@ -12,7 +12,7 @@ If you are looking to contribute to the project, please start by reading our [Co
 
 * **[Architecture](architecture.md)**: A high-level overview of how the code is structured and how data flows through the physics engines.
 * **[Testing & CI](testing.md)**: Instructions for running the local test suite, linters, and type checkers.
-* **[Release Process](release_process.md)**: The standardized pipeline for publishing new versions to PyPI.
+* **[Release Process](release_process.md)**: How a release happens — pushing a tag, and what the workflow does with it.
 
 ## Local Environment Setup
 
