@@ -28,7 +28,7 @@ from pathlib import Path
 logger = logging.getLogger("build_source_guide")
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_OUTPUT = Path("build/source_guide.md")
+DEFAULT_OUTPUT = REPO_ROOT / "build" / "source_guide.md"
 
 # Markdown files bundled whole, in reading order, before the science pages.
 TOP_LEVEL_FILES = ("README.md", "ROADMAP.md")
@@ -42,6 +42,9 @@ CORE_MODULES = (
     "j_coupling",
     "rdc",
     "trajectory",
+    "neural_shifts",
+    "nef_io",
+    "validation",
 )
 
 
