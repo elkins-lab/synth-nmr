@@ -10,9 +10,31 @@ on:
 permissions:
   contents: read
 
+# Supersede a pull request's earlier runs instead of letting them compete for
+# runners with the current one. macOS capacity is the binding constraint, and
+# several runs of the same branch queueing at once is self-inflicted
+# contention. Pushes to master are left alone, so every merged commit keeps a
+# complete run of its own.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     runs-on: ${{ matrix.os }}
+    # macOS reports but does not gate. The jobs themselves are fast — 43 to 90
+    # seconds — but scheduling them is unreliable: waits of 0 to 10 minutes,
+    # and jobs cancelled outright after sitting ~15 minutes for a runner. That
+    # turned a red or missing macOS tick into noise, and a check that carries
+    # no information is worse than no check, because it invites merging past
+    # it. There is no platform-specific code in synth_nmr/ or tests/, Windows
+    # covers the same path and encoding differences on reliable runners, and
+    # macOS is the maintainer's development platform, so regressions there
+    # surface locally first.
+    #
+    # The trade-off is real: a genuine macOS-only failure no longer blocks a
+    # merge, so read the macOS jobs rather than only the overall tick.
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     strategy:
       fail-fast: false
       matrix:
