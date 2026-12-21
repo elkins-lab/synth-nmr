@@ -26,6 +26,19 @@ the day you actually publish**, not the day you prepare.
 Open a pull request and let CI finish. The tag should point at a commit whose
 test run is green.
 
+## 1a. Optional: dry-run it first
+
+Before tagging, you can run everything a release does except the publishing.
+From the **Actions** tab, choose **Release dry run** and pick the branch or tag
+to check. It verifies that all four files agree on the version, runs the suite,
+builds both distributions, confirms the trained checkpoint is in each, runs
+`twine check`, prints exactly what would be uploaded, and attaches the
+distributions as an artifact for seven days so you can install them into a
+clean environment.
+
+It has no PyPI credentials and no publish step, so it cannot upload. This
+replaces the old `./publish.sh test`, which pushed to TestPyPI.
+
 ## 2. Push the tag
 
 Once the pull request is merged:

@@ -1,0 +1,170 @@
+name: Release dry run
+
+# Everything a tagged release does, except publishing.
+#
+# This replaces `./publish.sh test`, which uploaded to TestPyPI and was deleted
+# along with the rest of the manual release path. A dry run is more useful than
+# a TestPyPI upload anyway: it answers "would this release be correct?" without
+# spending a version number or needing a TestPyPI account.
+#
+# It is deliberately a separate workflow rather than a workflow_dispatch input
+# on publish.yml. Publishing is irreversible, so there must be no manual
+# trigger anywhere near it that could upload by mistake: this workflow has no
+# PyPI credentials and no publish step to reach.
+#
+# Run it from the Actions tab, picking the branch or tag to check.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dry-run:
+    name: Build and check without publishing
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          # Matches publish.yml, so the dry run builds the way a release does.
+          python-version: "3.12"
+
+      - name: Install build tools
+        run: pip install build twine
+
+      # The four files that carry the version have to agree. Tests cover
+      # CITATION.cff against pyproject.toml, and CITATION.cff's date against
+      # the changelog entry, but nothing checks synth_nmr.__version__ against
+      # pyproject.toml — tests/test_integration.py only asserts it looks like a
+      # version. A package reporting a different version than it is published
+      # as would pass every existing check.
+      - name: Check the version is consistent across all four files
+        run: |
+          python - <<'PY'
+          import re, sys, tomllib
+          from pathlib import Path
+
+          pyproject = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
+
+          init = re.search(
+              r'^__version__\s*=\s*"([^"]+)"', Path("synth_nmr/__init__.py").read_text(), re.M
+          )
+          citation = re.search(
+              r'^version:\s*"?([^"\s]+)"?\s*$', Path("CITATION.cff").read_text(), re.M
+          )
+          released = re.search(
+              r'^date-released:\s*"?(\d{4}-\d{2}-\d{2})"?', Path("CITATION.cff").read_text(), re.M
+          )
+          if not (init and citation and released):
+              sys.exit("could not read the version out of __init__.py or CITATION.cff")
+
+          changelog = re.search(
+              rf"^## \[{re.escape(pyproject)}\] - (\d{{4}}-\d{{2}}-\d{{2}})",
+              Path("CHANGELOG.md").read_text(),
+              re.M,
+          )
+
+          print(f"pyproject.toml          {pyproject}")
+          print(f"synth_nmr/__init__.py   {init.group(1)}")
+          print(f"CITATION.cff            {citation.group(1)}  released {released.group(1)}")
+          print(f"CHANGELOG.md            {'dated ' + changelog.group(1) if changelog else 'NO DATED ENTRY'}")
+
+          problems = []
+          if init.group(1) != pyproject:
+              problems.append(f"__init__.py says {init.group(1)}, pyproject says {pyproject}")
+          if citation.group(1) != pyproject:
+              problems.append(f"CITATION.cff says {citation.group(1)}, pyproject says {pyproject}")
+          if not changelog:
+              problems.append(f"CHANGELOG.md has no dated entry for {pyproject}")
+          elif changelog.group(1) != released.group(1):
+              problems.append(
+                  f"CITATION.cff released {released.group(1)}, CHANGELOG says {changelog.group(1)}"
+              )
+          if problems:
+              sys.exit("\n".join("- " + p for p in problems))
+          print("\nall four agree")
+          PY
+
+      - name: Run the test suite
+        run: |
+          pip install -e ".[dev]"
+          pytest -q
+
+      - name: Build wheel and source distribution
+        run: python -m build
+
+      # The same check publish.yml runs. The checkpoint is data, not code, so a
+      # packaging mistake drops it without failing the build: every 0.11.x
+      # release shipped without it and fell back to random weights.
+      - name: Check the trained checkpoint is in both distributions
+        run: |
+          python - <<'PY'
+          import sys, tarfile, zipfile
+          from pathlib import Path
+
+          wheels = list(Path("dist").glob("*.whl"))
+          sdists = list(Path("dist").glob("*.tar.gz"))
+          if len(wheels) != 1 or len(sdists) != 1:
+              sys.exit(f"expected one wheel and one sdist, got {wheels} {sdists}")
+
+          in_wheel = [n for n in zipfile.ZipFile(wheels[0]).namelist() if n.endswith(".pt")]
+          with tarfile.open(sdists[0]) as tar:
+              in_sdist = [n for n in tar.getnames() if n.endswith(".pt")]
+
+          missing = []
+          if not in_wheel:
+              missing.append(f"wheel {wheels[0].name}")
+          if not in_sdist:
+              missing.append(f"sdist {sdists[0].name}")
+          if missing:
+              sys.exit(
+                  "no .pt checkpoint in " + ", ".join(missing)
+                  + "; check [tool.setuptools.package-data] and MANIFEST.in"
+              )
+          print("checkpoint present:", in_wheel[0], "and", in_sdist[0])
+          PY
+
+      - name: Check the distributions' metadata
+        run: twine check dist/*
+
+      # A green workflow says the build succeeded, not that the contents are
+      # right. Print what would be uploaded so it can be read.
+      - name: Show what would be published
+        run: |
+          python - <<'PY'
+          import tarfile, zipfile
+          from pathlib import Path
+
+          for whl in Path("dist").glob("*.whl"):
+              z = zipfile.ZipFile(whl)
+              print(f"\n{whl.name}  ({whl.stat().st_size:,} bytes)")
+              for n in sorted(z.namelist()):
+                  print(f"  {z.getinfo(n).file_size:>9,}  {n}")
+
+          for sdist in Path("dist").glob("*.tar.gz"):
+              print(f"\n{sdist.name}  ({sdist.stat().st_size:,} bytes)")
+              with tarfile.open(sdist) as tar:
+                  for m in sorted(tar.getmembers(), key=lambda m: m.name):
+                      if m.isfile():
+                          print(f"  {m.size:>9,}  {m.name}")
+          PY
+
+      # Kept so the artifacts can be downloaded and installed into a clean
+      # environment, which is the only way to confirm the package works rather
+      # than merely builds.
+      - name: Upload the distributions for inspection
+        uses: actions/upload-artifact@v7
+        with:
+          name: dry-run-dist
+          path: dist/
+          retention-days: 7
+
+      - name: Say plainly that nothing was published
+        run: |
+          echo "Dry run only. Nothing was uploaded to PyPI and no tag or release was created."
+          echo "To publish, push a v*.*.* tag; see docs/development/release_process.md."
