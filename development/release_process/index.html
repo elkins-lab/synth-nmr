@@ -1582,6 +1582,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#1a-optional-dry-run-it-first" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1a. Optional: dry-run it first
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#2-push-the-tag" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1672,6 +1683,17 @@
     <span class="md-ellipsis">
       
         1. Prepare the release on a branch
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1a-optional-dry-run-it-first" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1a. Optional: dry-run it first
       
     </span>
   </a>
@@ -1782,6 +1804,16 @@ are written by hand ahead of time and then the release slips, so <strong>set the
 the day you actually publish</strong>, not the day you prepare.</p>
 <p>Open a pull request and let CI finish. The tag should point at a commit whose
 test run is green.</p>
+<h2 id="1a-optional-dry-run-it-first">1a. Optional: dry-run it first</h2>
+<p>Before tagging, you can run everything a release does except the publishing.
+From the <strong>Actions</strong> tab, choose <strong>Release dry run</strong> and pick the branch or tag
+to check. It verifies that all four files agree on the version, runs the suite,
+builds both distributions, confirms the trained checkpoint is in each, runs
+<code>twine check</code>, prints exactly what would be uploaded, and attaches the
+distributions as an artifact for seven days so you can install them into a
+clean environment.</p>
+<p>It has no PyPI credentials and no publish step, so it cannot upload. This
+replaces the old <code>./publish.sh test</code>, which pushed to TestPyPI.</p>
 <h2 id="2-push-the-tag">2. Push the tag</h2>
 <p>Once the pull request is merged:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>checkout<span class="w"> </span>master
