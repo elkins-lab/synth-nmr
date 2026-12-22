@@ -7,7 +7,7 @@ structures, including:
 - Relaxation rates (R1, R2, heteronuclear NOE)
 - Chemical shifts (SPARTA+ with ring currents)
 - J-couplings (Karplus equation)
-- RDC calculations
+- RDC calculations and alignment tensor fitting
 - NEF format I/O for NMR data exchange
 - MD trajectory loading and ensemble-averaged NMR observables
 
@@ -20,7 +20,7 @@ __version__ = "0.12.0"
 from .chemical_shifts import calculate_csi, predict_chemical_shifts
 from .j_coupling import calculate_hn_ha_coupling
 from .nmr import calculate_synthetic_noes
-from .rdc import calculate_rdcs
+from .rdc import AlignmentTensorFit, calculate_rdcs, fit_alignment_tensor
 from .relaxation import calculate_relaxation_rates, predict_order_parameters
 from .trajectory import (
     TrajectoryEnsemble,
@@ -40,6 +40,8 @@ __all__ = [
     "calculate_csi",
     "calculate_hn_ha_coupling",
     "calculate_rdcs",
+    "fit_alignment_tensor",
+    "AlignmentTensorFit",
     # Trajectory / Ensemble NMR
     "TrajectoryEnsemble",
     "load_trajectory",
