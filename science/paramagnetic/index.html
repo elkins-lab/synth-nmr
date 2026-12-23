@@ -29,7 +29,7 @@
     
     
       
-        <title>Pseudocontact Shifts (Paramagnetic) - synth-nmr</title>
+        <title>Paramagnetic NMR (PCS & PRE) - synth-nmr</title>
       
     
     
@@ -85,7 +85,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#pseudocontact-shifts-paramagnetic-nmr" class="md-skip">
+        <a href="#paramagnetic-nmr-pseudocontact-shifts-and-pres" class="md-skip">
           Skip to content
         </a>
       
@@ -121,7 +121,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Pseudocontact Shifts (Paramagnetic)
+              Paramagnetic NMR (PCS & PRE)
             
           </span>
         </div>
@@ -786,7 +786,7 @@
   <span class="md-ellipsis">
     
   
-    Pseudocontact Shifts (Paramagnetic)
+    Paramagnetic NMR (PCS & PRE)
   
 
     
@@ -804,7 +804,7 @@
   <span class="md-ellipsis">
     
   
-    Pseudocontact Shifts (Paramagnetic)
+    Paramagnetic NMR (PCS & PRE)
   
 
     
@@ -891,6 +891,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#paramagnetic-relaxation-enhancement" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Paramagnetic Relaxation Enhancement
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Paramagnetic Relaxation Enhancement">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-solomonbloembergen-equations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Solomon–Bloembergen Equations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reading-a-pre" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reading a PRE
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#limitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limitations
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#synth-nmr-implementation" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -907,6 +957,17 @@
     <span class="md-ellipsis">
       
         Function: calculate_pcs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-calculate_pre" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Function: calculate_pre
       
     </span>
   </a>
@@ -1832,6 +1893,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#paramagnetic-relaxation-enhancement" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Paramagnetic Relaxation Enhancement
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Paramagnetic Relaxation Enhancement">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-solomonbloembergen-equations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Solomon–Bloembergen Equations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reading-a-pre" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reading a PRE
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#limitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limitations
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#synth-nmr-implementation" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1848,6 +1959,17 @@
     <span class="md-ellipsis">
       
         Function: calculate_pcs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-calculate_pre" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Function: calculate_pre
       
     </span>
   </a>
@@ -1890,7 +2012,7 @@
   
 
 
-<h1 id="pseudocontact-shifts-paramagnetic-nmr">Pseudocontact Shifts (Paramagnetic NMR)</h1>
+<h1 id="paramagnetic-nmr-pseudocontact-shifts-and-pres">Paramagnetic NMR: Pseudocontact Shifts and PREs</h1>
 <p>NOEs and J-couplings are short-range: an NOE fades beyond about 5–6 Å, and a J-coupling reports on a few bonds. RDCs give orientations but no distances. None of these can say where a ligand sits on a large protein, or how far apart two domains are, when the answer is tens of ångströms.</p>
 <p>An unpaired electron solves this. Its magnetic moment is about 658 times that of a proton, so its influence on nearby nuclei reaches much further than any nucleus–nucleus interaction. Most proteins have no unpaired electrons, so one is attached on purpose: a <strong>lanthanide ion</strong> held by a binding peptide or a chemical tag on a cysteine, or a <strong>nitroxide spin label</strong>.</p>
 <h2 id="two-paramagnetic-effects">Two Paramagnetic Effects</h2>
@@ -1898,7 +2020,7 @@
 <li><strong>Pseudocontact shifts (PCS)</strong> come from a paramagnetic centre whose magnetic susceptibility is <em>anisotropic</em>: its time-averaged electron moment is larger along some directions than others. Most lanthanides (Tb³⁺, Dy³⁺, Tm³⁺, Yb³⁺ and others) are like this. The dipolar field of that anisotropic moment shifts every nearby nucleus by an amount that depends on its distance <em>and direction</em> from the centre. PCS are measurable 40 Å or more away.</li>
 <li><strong>Paramagnetic relaxation enhancements (PRE)</strong> come from any unpaired electron, including isotropic ones such as Gd³⁺ or a nitroxide. They broaden peaks rather than shifting them, with a steep <span class="arithmatex">\(1/r^6\)</span> distance dependence.</li>
 </ul>
-<p><code>synth-nmr</code> currently predicts PCS.</p>
+<p><code>synth-nmr</code> predicts both.</p>
 <h2 id="the-pseudocontact-shift">The Pseudocontact Shift</h2>
 <p>A PCS is measured as the difference between two spectra of the same sample: one with a paramagnetic lanthanide bound, and a diamagnetic reference with a similar ion that has no unpaired electrons (La³⁺, Lu³⁺ or Y³⁺):</p>
 <div class="arithmatex">\[
@@ -1931,6 +2053,40 @@
 <h3 id="limitations-of-the-point-dipole-model">Limitations of the Point-Dipole Model</h3>
 <p>The equation treats the unpaired electron as a point at the metal. Within a few ångströms of the metal, the electron's spread over the coordinating ligands matters, and <strong>contact shifts</strong> (from unpaired spin density reaching the nucleus through bonds) add to the PCS. Peaks close to the metal are also broadened beyond detection by paramagnetic relaxation. PCS are therefore most useful, and most reliable, from about 10 Å outwards.</p>
 <p>The model also leaves out residual anisotropic chemical shifts and the partial alignment that a strongly anisotropic lanthanide induces in the magnetic field. Both are small corrections in most protein work.</p>
+<h2 id="paramagnetic-relaxation-enhancement">Paramagnetic Relaxation Enhancement</h2>
+<p>An unpaired electron also <em>relaxes</em> nearby nuclei. Its magnetic moment fluctuates as the protein tumbles and as the electron spin itself relaxes, and the fluctuating dipolar field speeds up the relaxation of every nucleus around it. This is the same mechanism as the NOE (see <a href="../noes/">NOEs</a>), but because the electron's moment is so large, the effect reaches about 25 Å for a nitroxide, and further for Gd³⁺ or Mn²⁺, instead of 5–6 Å.</p>
+<p>Unlike a PCS, a PRE does not need an anisotropic electron. A nitroxide spin label or Gd³⁺ gives large PREs and no PCS. The PRE is measured as the difference between the relaxation rates of a paramagnetic sample and a diamagnetic reference, for a nitroxide usually the same sample after the label is reduced with ascorbate:</p>
+<div class="arithmatex">\[
+\Gamma_2 = R_2^{\text{para}} - R_2^{\text{dia}}, \qquad \Gamma_1 = R_1^{\text{para}} - R_1^{\text{dia}}
+\]</div>
+<h3 id="the-solomonbloembergen-equations">The Solomon–Bloembergen Equations</h3>
+<p>For a nucleus <span class="arithmatex">\(I\)</span> at distance <span class="arithmatex">\(r\)</span> from an electron spin <span class="arithmatex">\(S\)</span>, the dipolar contribution is (Solomon, 1955; Bloembergen, 1957)</p>
+<div class="arithmatex">\[
+\Gamma_1 = \frac{2}{15} \frac{K}{r^6} \left[ 3J(\omega_I) + 7J(\omega_S) \right]
+\]</div>
+<div class="arithmatex">\[
+\Gamma_2 = \frac{1}{15} \frac{K}{r^6} \left[ 4J(0) + 3J(\omega_I) + 13J(\omega_S) \right]
+\]</div>
+<p>with</p>
+<div class="arithmatex">\[
+K = \left(\frac{\mu_0}{4\pi}\right)^2 \gamma_I^2\, g^2 \mu_B^2\, S(S+1), \qquad J(\omega) = \frac{\tau_c}{1 + \omega^2 \tau_c^2}
+\]</div>
+<p>where</p>
+<ul>
+<li><span class="arithmatex">\(\mu_0\)</span> is the vacuum permeability, <span class="arithmatex">\(\gamma_I\)</span> the gyromagnetic ratio of the nucleus, <span class="arithmatex">\(g\)</span> the electron g-factor and <span class="arithmatex">\(\mu_B\)</span> the Bohr magneton,</li>
+<li><span class="arithmatex">\(S\)</span> is the electron spin quantum number: <span class="arithmatex">\(\tfrac{1}{2}\)</span> for a nitroxide, <span class="arithmatex">\(\tfrac{7}{2}\)</span> for Gd³⁺,</li>
+<li><span class="arithmatex">\(\omega_I\)</span> and <span class="arithmatex">\(\omega_S = g\mu_B B_0/\hbar\)</span> are the nuclear and electron Larmor frequencies,</li>
+<li><span class="arithmatex">\(\tau_c\)</span> is the effective correlation time of the electron–nucleus vector, <span class="arithmatex">\(1/\tau_c = 1/\tau_r + 1/\tau_s\)</span>, combining the protein's rotational correlation time <span class="arithmatex">\(\tau_r\)</span> and the electron spin relaxation time <span class="arithmatex">\(\tau_s\)</span>.</li>
+</ul>
+<p>For a nitroxide, <span class="arithmatex">\(\tau_s\)</span> (hundreds of ns) is much longer than <span class="arithmatex">\(\tau_r\)</span> (a few to tens of ns), so <span class="arithmatex">\(\tau_c \approx \tau_r\)</span>.</p>
+<h3 id="reading-a-pre">Reading a PRE</h3>
+<ul>
+<li><strong>Why <span class="arithmatex">\(\Gamma_2\)</span> is measured.</strong> For a protein, <span class="arithmatex">\(\omega_S \tau_c\)</span> is in the thousands, so the <span class="arithmatex">\(J(\omega_S)\)</span> terms vanish. <span class="arithmatex">\(\Gamma_2\)</span> keeps the <span class="arithmatex">\(4J(0) = 4\tau_c\)</span> term, which grows with molecular size and does not fall with field. <span class="arithmatex">\(\Gamma_1\)</span> has only <span class="arithmatex">\(J(\omega)\)</span> terms and becomes small. Dropping the electron term gives the form of Battiste &amp; Wagner (2000), <span class="arithmatex">\(\Gamma_2 = K'/r^6 \left[4\tau_c + 3\tau_c/(1 + \omega_H^2\tau_c^2)\right]\)</span> with <span class="arithmatex">\(K' = K/15 = 1.23 \times 10^{-32}\ \text{cm}^6\,\text{s}^{-2}\)</span> for a nitroxide and an amide proton.</li>
+<li><strong>Distance.</strong> The <span class="arithmatex">\(1/r^6\)</span> dependence is steep: a nucleus at 10 Å is relaxed 64 times faster than one at 20 Å. Close to a nitroxide on a mid-sized protein (within roughly 12 Å), amide peaks broaden beyond detection, so those distances are only bounded.</li>
+<li><strong>Sensitivity to minor states.</strong> Because of the <span class="arithmatex">\(1/r^6\)</span> weighting, a conformation that brings a nucleus close to the label dominates the average PRE even if it is populated only a few percent of the time. This makes PREs a probe of transient, lowly populated states, but it also means a single static structure can be a poor model.</li>
+</ul>
+<h3 id="limitations">Limitations</h3>
+<p>The equations treat the electron as a point with one correlation time. A nitroxide label sits on a flexible tether about 6 Å beyond the C-beta of its cysteine and samples many positions; the measured PRE is an average of <span class="arithmatex">\(r^{-6}\)</span> over them. The contact term (unpaired spin density reaching the nucleus through bonds) is left out, as is Curie-spin relaxation, which matters for fast-relaxing lanthanides at high field but not for nitroxides or Gd³⁺.</p>
 <hr />
 <h2 id="synth-nmr-implementation"><code>synth-nmr</code> Implementation</h2>
 <h3 id="function-calculate_pcs">Function: <code>calculate_pcs</code></h3>
@@ -1952,10 +2108,36 @@
 <li><strong>Atoms.</strong> By default the amide <code>H</code> and <code>N</code> are reported, the nuclei of an HSQC. Pass <code>atom_names</code> to choose others; any atom can be included.</li>
 <li><strong>Output.</strong> The result is nested as <code>{chain_id: {res_id: {atom_name: ppm}}}</code>, the layout of <code>predict_chemical_shifts</code>, so a PCS can be added to a predicted diamagnetic shift to simulate the paramagnetic spectrum.</li>
 </ul>
+<h3 id="function-calculate_pre">Function: <code>calculate_pre</code></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">synth_nmr</span><span class="w"> </span><span class="kn">import</span> <span class="n">calculate_pre</span><span class="p">,</span> <span class="n">spin_label_position</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># A rough position for an MTSL label on Cys 57: its C-beta.</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">label</span> <span class="o">=</span> <span class="n">spin_label_position</span><span class="p">(</span><span class="n">structure</span><span class="p">,</span> <span class="n">res_id</span><span class="o">=</span><span class="mi">57</span><span class="p">,</span> <span class="n">chain_id</span><span class="o">=</span><span class="s2">"A"</span><span class="p">)</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">gamma2</span> <span class="o">=</span> <span class="n">calculate_pre</span><span class="p">(</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="n">structure</span><span class="p">,</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    <span class="n">label_position</span><span class="o">=</span><span class="n">label</span><span class="p">,</span>  <span class="c1"># Angstrom</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    <span class="n">tau_c_ns</span><span class="o">=</span><span class="mf">8.0</span><span class="p">,</span>          <span class="c1"># effective correlation time, ns</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>    <span class="n">field_mhz</span><span class="o">=</span><span class="mf">600.0</span><span class="p">,</span>       <span class="c1"># proton Larmor frequency, MHz</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="p">)</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="nb">print</span><span class="p">(</span><span class="n">gamma2</span><span class="p">[</span><span class="s2">"A"</span><span class="p">][</span><span class="mi">23</span><span class="p">][</span><span class="s2">"H"</span><span class="p">])</span>  <span class="c1"># Gamma_2 of residue 23's amide proton, in s^-1</span>
+</span></code></pre></div>
+<ul>
+<li><strong>Units.</strong> Coordinates in Å, <code>tau_c_ns</code> in ns, <code>field_mhz</code> as the proton Larmor frequency in MHz (as in <code>calculate_relaxation_rates</code>), and the result in s⁻¹.</li>
+<li><strong>Which rate.</strong> <code>rate="gamma2"</code> (default) or <code>rate="gamma1"</code>.</li>
+<li><strong>The electron.</strong> <code>spin</code> (default ½) and <code>g_factor</code> (default 2.0023). Use <code>spin=3.5</code> for Gd³⁺.</li>
+<li><strong>Atoms.</strong> By default the amide <code>H</code>. Pass <code>atom_names</code> for others; each atom's gyromagnetic ratio comes from its element, and H, N and C are supported.</li>
+<li><strong>Label position.</strong> <code>spin_label_position</code> returns an atom of the labelled residue, C-beta by default (use <code>atom_name="CA"</code> for glycine). This is a stand-in for the real electron position, which lies about 6 Å further out and moves, so predictions close to the label are the least reliable. For better estimates, model the label explicitly and pass its coordinates.</li>
+</ul>
 <h3 id="references">References</h3>
 <ul>
 <li>McConnell, H. M. &amp; Robertson, R. E. (1958). Isotropic nuclear resonance shifts. <em>J. Chem. Phys.</em> 29, 1361–1365.</li>
 <li>Bertini, I., Luchinat, C. &amp; Parigi, G. (2002). Magnetic susceptibility in paramagnetic NMR. <em>Prog. Nucl. Magn. Reson. Spectrosc.</em> 40, 249–273.</li>
+<li>Solomon, I. (1955). Relaxation processes in a system of two spins. <em>Phys. Rev.</em> 99, 559–565.</li>
+<li>Bloembergen, N. (1957). Proton relaxation times in paramagnetic solutions. <em>J. Chem. Phys.</em> 27, 572–573.</li>
+<li>Battiste, J. L. &amp; Wagner, G. (2000). Utilization of site-directed spin labeling and high-resolution heteronuclear nuclear magnetic resonance for global fold determination of large proteins with limited nuclear Overhauser effect data. <em>Biochemistry</em> 39, 5355–5365.</li>
+<li>Clore, G. M. &amp; Iwahara, J. (2009). Theory, practice, and applications of paramagnetic relaxation enhancement for the characterization of transient low-population states of biological macromolecules and their complexes. <em>Chem. Rev.</em> 109, 4108–4139.</li>
 <li>Otting, G. (2010). Protein NMR using paramagnetic ions. <em>Annu. Rev. Biophys.</em> 39, 387–405.</li>
 </ul>
 
