@@ -19,6 +19,11 @@ This document serves as a repository for future ideas, feature proposals, and po
     The current GNN relies on Euclidean distances bounded by a `scipy.spatial.KDTree`. To give the GNN a deeper understanding of the chemical environment:
     - [x] Integrate pre-trained protein language model embeddings (e.g., ESM-2). *(`synth_nmr/embeddings.py`, optional via `synth-nmr[embeddings]`. Measured on held-out proteins over four seeds: worse on five of six nuclei, because with only eight training proteins the embedding lets the model memorise per-entry referencing. Off by default; see `docs/science/embeddings.md`. Revisit after [#19](https://github.com/elkins-lab/synth-nmr/issues/19).)*
     - [ ] Incorporate learned structural features (e.g., inverse-folding encodings like ProteinMPNN).
+- [ ] **A larger BMRB benchmark set** ([#19](https://github.com/elkins-lab/synth-nmr/issues/19)):
+    Five proteins is too few to tell a real gain from noise, which is what blocked the embedding measurement above. Growing toward 20-50 is the prerequisite for judging any further model work.
+    - [x] First batch: six proteins added, taking the set from 5 to 11 and roughly tripling the shifts measured (N 408 -> 1295, CA 424 -> 1390, carbonyl C 260 -> 1151). The procedure each candidate is held to is written out in the `scripts/benchmark_bmrb.py` docstring.
+    - [x] Screen candidates for referencing offsets. *(`suspect_referencing` in `scripts/benchmark_bmrb.py`, which warns during an ordinary run. One otherwise ideal candidate was rejected by it.)*
+    - [ ] Continue in batches toward 20-50 proteins.
 - [ ] **SE(3)-Equivariant Neural Architectures** ([#17](https://github.com/elkins-lab/synth-nmr/issues/17)):
     Upgrade the architecture from a standard Graph Attention Network (GAT) to an SE(3)-equivariant model (like EGNN). This naturally maintains the 3D rotational and translational invariance of protein atomic coordinates inherently better than standard message passing.
 

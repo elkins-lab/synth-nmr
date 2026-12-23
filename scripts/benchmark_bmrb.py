@@ -24,11 +24,42 @@ Usage:
 
 The pairs CSV needs the columns pdb_id, chain, bmrb_id and name.
 
+Choosing a new pair
+-------------------
+DEFAULT_PAIRS is grown deliberately, a few proteins at a time. A pair that
+*looks* right is not the same as one that *is*, so each candidate is checked
+against all of the following before it is added. The first three are enforced
+by this script and by the tests; the rest need a human to read the BMRB entry.
+
+1. Structure: X-ray, <= ~2.1 A, one protein entity, no nucleic acid. An NMR
+   structure is not independent of the shifts being predicted, which makes it
+   circular as a benchmark.
+2. Pairing: sequence identity >= MIN_IDENTITY and coverage >= MIN_COVERAGE,
+   which this script enforces and refuses the pair without.
+3. No overlap with the training set, by PDB id, by BMRB id AND by sequence.
+   An identifier check alone is not enough: 1DY5 and the training set's 7RSA
+   are both ribonuclease A under different identifiers.
+4. Sample: solution state, folded, in buffer alone. Excluded are solid-state
+   (MAS) entries, denatured samples (urea, GdnHCl), peptide fragments, and
+   entries whose ligand or metal state differs from the crystal. All of these
+   exist for proteins that otherwise pass every check above.
+5. Cofactors: no paramagnetic centre (haem, Fe-S cluster, Cu(II), Mn, Co, Ni,
+   lanthanides). Contact and pseudocontact shifts near such a centre are far
+   larger than anything these models predict. Crystallisation additives are
+   not cofactors and do not disqualify a structure.
+6. Referencing: a small per-nucleus bias. A mis-referenced entry shows a large
+   bias with ordinary scatter, and neither identity nor coverage detects it.
+   One candidate for the first expansion batch, the O. iheyensis beta-lactamase
+   (3LEZ / bmr18373), passed every other check and was rejected here: its CA
+   bias was +3.10 ppm and CB +4.31 ppm while N and H sat at +0.01 and +0.05,
+   with scatter no worse than other entries. Such an entry would add 228
+   residues of systematically wrong carbon shifts and reward a model that
+   learns per-entry offsets instead of structure.
+
 TODO (to turn this scaffold into a publishable validation):
-- Expand the benchmark set to a standard test set (e.g. the SPARTA+ or SHIFTX2
-  test proteins), keeping only X-ray structures at <= 2.0 A resolution.
-- Make sure no benchmark protein appears in the neural model's training set.
-- Re-reference entries with a systematic CA/CB offset.
+- Keep expanding the benchmark set toward a standard test set (e.g. the
+  SPARTA+ or SHIFTX2 test proteins).
+- Re-reference, rather than drop, entries with a systematic CA/CB offset.
 """
 
 from __future__ import annotations
@@ -66,6 +97,24 @@ DEFAULT_PAIRS: tuple[tuple[str, str, int, str], ...] = (
     ("1IGD", "A", 18531, "GB3"),
     ("5PTI", "A", 4968, "BPTI"),
     ("1CEX", "A", 4101, "Cutinase"),
+    # Added in batch 1 of the expansion (issue #19). Every pair below is a
+    # solution-state entry of the apo protein in buffer alone, with no homolog
+    # in the training set and none among themselves: the highest pairwise
+    # identity within this batch is 0.26, which is alignment noise between
+    # unrelated folds. Resolutions are 0.83-1.14 A.
+    #
+    # Each was also screened for a referencing offset, by checking that the
+    # per-nucleus bias against the empirical model is small. A mis-referenced
+    # entry has a large bias with ordinary scatter, which identity and coverage
+    # cannot detect: it would add systematically wrong shifts and reward a
+    # model that learns per-entry offsets rather than structure. One otherwise
+    # ideal candidate was rejected for exactly this (see the file docstring).
+    ("2PPN", "A", 27738, "FKBP12"),
+    ("2WUR", "A", 19069, "EGFP"),
+    ("3X2L", "A", 52371, "PcCel45A"),
+    ("2PNE", "A", 27473, "Snow flea AFP"),
+    ("6THT", "A", 53331, "LCC PETase (ICCG S165A)"),
+    ("1L3K", "A", 18728, "UP1 (hnRNP A1)"),
 )
 
 DEFAULT_CACHE = (
@@ -380,19 +429,72 @@ def evaluate_pair(pair: BenchmarkPair, methods: Sequence[str], cache: Path) -> P
     return result
 
 
+# A carbon bias this large is not a prediction error. Every accepted pair sits
+# within +-1.3 ppm; the one entry rejected during the first expansion batch was
+# at +3.1 (CA) and +4.3 (CB). The gap between those is wide, so the threshold
+# does not need to be delicate.
+REFERENCING_BIAS_PPM = 2.0
+_CARBON = ("CA", "CB", "C")
+
+
+def suspect_referencing(
+    metrics: dict[str, dict[str, float]], threshold: float = REFERENCING_BIAS_PPM
+) -> str | None:
+    """Report a likely referencing offset in one entry, or None if it looks fine.
+
+    A mis-referenced BMRB entry shifts a whole channel while leaving the
+    scatter ordinary, so sequence identity and coverage both pass and the
+    entry still poisons the benchmark. The signature is a large *shared* bias
+    across the carbons while N and H stay near zero: a genuinely hard protein
+    is scattered, not displaced.
+
+    Args:
+        metrics: per-nucleus summarize() output for one protein and method.
+        threshold: smallest mean carbon error, in ppm, worth reporting.
+
+    Returns:
+        A message naming the offending nuclei, or None.
+    """
+    carbon = {
+        n: metrics[n]["bias"]
+        for n in _CARBON
+        if n in metrics and metrics[n]["n"] > 0 and metrics[n]["bias"] == metrics[n]["bias"]
+    }
+    if not carbon or min(abs(b) for b in carbon.values()) < threshold:
+        return None
+    # A real offset moves the carbons the same way; opposite signs mean
+    # something else is wrong and this diagnosis would be misleading.
+    if len({b > 0 for b in carbon.values()}) != 1:
+        return None
+    detail = ", ".join(f"{n} {b:+.2f}" for n, b in carbon.items())
+    return f"carbon bias {detail} ppm: check the referencing of this entry"
+
+
 def build_report(results: Sequence[PairResult], methods: Sequence[str]) -> dict:
     report: dict = {"proteins": [], "overall": {}}
     for result in results:
+        metrics = {m: {n: summarize(v) for n, v in result.values[m].items()} for m in methods}
         report["proteins"].append(
             {
                 **asdict(result.pair),
                 "identity": result.identity,
                 "coverage": result.coverage,
-                "metrics": {
-                    m: {n: summarize(v) for n, v in result.values[m].items()} for m in methods
-                },
+                "metrics": metrics,
             }
         )
+        # Warn once per protein, on the first method: the offset is a property
+        # of the BMRB entry, so every method would report the same thing.
+        if methods:
+            warning = suspect_referencing(metrics[methods[0]])
+            if warning:
+                logger.warning(
+                    "%s (%s:%s / bmr%s): %s",
+                    result.pair.name,
+                    result.pair.pdb_id,
+                    result.pair.chain,
+                    result.pair.bmrb_id,
+                    warning,
+                )
     for method in methods:
         report["overall"][method] = {
             n: summarize([v for r in results for v in r.values[method][n]]) for n in NUCLEI

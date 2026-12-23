@@ -263,12 +263,38 @@ def test_training_pairs_are_four_tuples() -> None:
 
 
 def test_training_and_benchmark_sets_are_disjoint() -> None:
-    """Benchmark accuracy must not be reported on training proteins."""
+    """Benchmark accuracy must not be reported on training proteins.
+
+    The benchmark set is read from the script rather than copied here: a
+    hardcoded copy passes whatever is added to DEFAULT_PAIRS, which is the one
+    thing this test exists to prevent.
+    """
+    import importlib.util
+    import sys
+    from pathlib import Path
+
     from synth_nmr.data_pipeline import TRAINING_PAIRS
 
-    benchmark_pdb_ids = {"1UBQ", "1PGA", "1IGD", "5PTI", "1CEX"}
+    script = Path(__file__).resolve().parents[1] / "scripts" / "benchmark_bmrb.py"
+    spec = importlib.util.spec_from_file_location("benchmark_bmrb", script)
+    assert spec is not None and spec.loader is not None
+    bench = importlib.util.module_from_spec(spec)
+    sys.modules["benchmark_bmrb"] = bench
+    spec.loader.exec_module(bench)
+
+    benchmark_pdb_ids = {pdb_id for pdb_id, _, _, _ in bench.DEFAULT_PAIRS}
     training_pdb_ids = {pdb_id for pdb_id, _, _, _ in TRAINING_PAIRS}
-    assert training_pdb_ids.isdisjoint(benchmark_pdb_ids)
+    assert training_pdb_ids.isdisjoint(benchmark_pdb_ids), (
+        f"these proteins are in both sets: {sorted(training_pdb_ids & benchmark_pdb_ids)}"
+    )
+
+    # A BMRB entry in both sets is the same leak by another name: the same
+    # measured shifts would be trained on and reported as held out.
+    benchmark_bmrb_ids = {bmrb_id for _, _, bmrb_id, _ in bench.DEFAULT_PAIRS}
+    training_bmrb_ids = {bmrb_id for _, _, bmrb_id, _ in TRAINING_PAIRS}
+    assert training_bmrb_ids.isdisjoint(benchmark_bmrb_ids), (
+        f"these BMRB entries are in both sets: {sorted(training_bmrb_ids & benchmark_bmrb_ids)}"
+    )
 
 
 def test_parse_bmrb_shifts_invalid_data(tmp_path: Any) -> None:

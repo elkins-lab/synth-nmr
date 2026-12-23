@@ -37,7 +37,7 @@ A checkpoint records which embedding it was trained with, because the embedding 
 
 **They do not improve this model, and on most nuclei they make it clearly worse.** The embedding is implemented, tested and documented, but the shipped checkpoint does not use it.
 
-The honest test is held-out *proteins*, not held-out residues. The five proteins of `scripts/benchmark_bmrb.py` share none of the eight in `TRAINING_PAIRS`, and a test enforces that. Below, each column is the mean over four training seeds (42–45), ± the spread across them, so a difference can be told from initialisation luck. The control is identical in every respect but the embedding.
+The honest test is held-out *proteins*, not held-out residues. The benchmark proteins of `scripts/benchmark_bmrb.py` share none of the eight in `TRAINING_PAIRS`, and a test enforces that. The measurement below was made against the five proteins the benchmark held at the time; it has since grown ([#19](https://github.com/elkins-lab/synth-nmr/issues/19)), so the absolute figures are not comparable with a benchmark run today, though the comparison between the two arms stands, both having been measured on the same five. Below, each column is the mean over four training seeds (42–45), ± the spread across them, so a difference can be told from initialisation luck. The control is identical in every respect but the embedding.
 
 | Nucleus | 74 features | + ESM-2 35M (480 dims) | Change |
 |---|---|---|---|
