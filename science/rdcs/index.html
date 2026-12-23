@@ -862,6 +862,78 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#the-inverse-problem-fitting-the-alignment-tensor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Inverse Problem: Fitting the Alignment Tensor
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The Inverse Problem: Fitting the Alignment Tensor">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-linear-problem-in-disguise" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A Linear Problem in Disguise
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#from-the-tensor-to-d_a-r-and-orientation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From the Tensor to \(D_a\), \(R\) and Orientation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-good-is-the-fit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How Good Is the Fit?
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-fit_alignment_tensor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Function: fit_alignment_tensor
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1736,6 +1808,78 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#the-inverse-problem-fitting-the-alignment-tensor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Inverse Problem: Fitting the Alignment Tensor
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The Inverse Problem: Fitting the Alignment Tensor">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-linear-problem-in-disguise" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A Linear Problem in Disguise
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#from-the-tensor-to-d_a-r-and-orientation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From the Tensor to \(D_a\), \(R\) and Orientation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-good-is-the-fit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How Good Is the Fit?
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-fit_alignment_tensor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Function: fit_alignment_tensor
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1797,6 +1941,57 @@ D_{\text{pred}}(\theta, \phi) = D_a \left[ (3\cos^2\theta - 1) + \frac{3}{2} R (
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="nb">print</span><span class="p">(</span><span class="n">rdcs</span><span class="p">[</span><span class="mi">15</span><span class="p">])</span> <span class="c1"># Output: -4.2 Hz</span>
 </span></code></pre></div>
 <p>In automated structure pipelines, these calculated values are compared against experimentally measured splittings to refine the global fold of the generated structures.</p>
+<h2 id="the-inverse-problem-fitting-the-alignment-tensor">The Inverse Problem: Fitting the Alignment Tensor</h2>
+<p><code>calculate_rdcs</code> runs forwards: it assumes a tensor and predicts couplings. An experimentalist has the opposite problem. They have <em>measured</em> RDCs and a structure, and they want the tensor that best explains the measurements. The quality of that best fit is a test of the structure itself, because no tensor can make a wrong fold agree with the data.</p>
+<h3 id="a-linear-problem-in-disguise">A Linear Problem in Disguise</h3>
+<p>The RDC depends non-linearly on the tensor's orientation and shape, but it is <strong>linear in the elements of the tensor written in the molecule's own frame</strong> (Losonczi et al., 1999). For a unit bond vector <span class="arithmatex">\(\mathbf{v} = (x, y, z)\)</span>:</p>
+<div class="arithmatex">\[
+D = \mathbf{v}^\mathsf{T} \mathbf{A}\, \mathbf{v}
+\]</div>
+<p><span class="arithmatex">\(\mathbf{A}\)</span> is symmetric and traceless (<span class="arithmatex">\(A_{zz} = -A_{xx} - A_{yy}\)</span>), so it has five independent elements. Expanding gives one linear equation per measured RDC:</p>
+<div class="arithmatex">\[
+D_i = A_{xx}(x_i^2 - z_i^2) + A_{yy}(y_i^2 - z_i^2) + 2A_{xy}\,x_i y_i + 2A_{xz}\,x_i z_i + 2A_{yz}\,y_i z_i
+\]</div>
+<p>Stacking <span class="arithmatex">\(N\)</span> of these gives <span class="arithmatex">\(\mathbf{M}\mathbf{a} = \mathbf{D}\)</span>, where <span class="arithmatex">\(\mathbf{M}\)</span> is the <span class="arithmatex">\(N \times 5\)</span> matrix of direction-cosine terms and <span class="arithmatex">\(\mathbf{a}\)</span> holds the five elements. It is solved by least squares through the singular value decomposition of <span class="arithmatex">\(\mathbf{M}\)</span>. No starting guess or iterative search is needed, and the solution is the global optimum.</p>
+<p><span class="arithmatex">\(\mathbf{A}\)</span> is the Saupe order matrix scaled by the bond's dipolar coupling constant, so it is in Hz. That is why the fit needs no bond length or gyromagnetic ratios.</p>
+<h3 id="from-the-tensor-to-d_a-r-and-orientation">From the Tensor to <span class="arithmatex">\(D_a\)</span>, <span class="arithmatex">\(R\)</span> and Orientation</h3>
+<p>Diagonalising <span class="arithmatex">\(\mathbf{A}\)</span> gives its principal values and principal axes. Writing the forward equation above in this form shows that, in the principal axis system,</p>
+<div class="arithmatex">\[
+A_{zz} = 2D_a, \qquad A_{xx} = -D_a\left(1 - \tfrac{3}{2}R\right), \qquad A_{yy} = -D_a\left(1 + \tfrac{3}{2}R\right)
+\]</div>
+<p>so, with the axes ordered <span class="arithmatex">\(|A_{xx}| \le |A_{yy}| \le |A_{zz}|\)</span>,</p>
+<div class="arithmatex">\[
+D_a = \frac{A_{zz}}{2}, \qquad R = \frac{A_{xx} - A_{yy}}{3 D_a}
+\]</div>
+<p>The eigenvectors give the orientation of the principal axes in the molecule, reported as a rotation matrix and as ZYZ Euler angles. Because each axis and its negative describe the same tensor, four sets of Euler angles are equally valid. When <span class="arithmatex">\(R = 0\)</span> the <span class="arithmatex">\(x\)</span> and <span class="arithmatex">\(y\)</span> axes are not defined. When <span class="arithmatex">\(R = 2/3\)</span> the <span class="arithmatex">\(y\)</span> and <span class="arithmatex">\(z\)</span> principal values are equal and opposite, so the sign of <span class="arithmatex">\(D_a\)</span> is not defined either.</p>
+<h3 id="how-good-is-the-fit">How Good Is the Fit?</h3>
+<p>The <strong>Q-factor</strong> (Cornilescu et al., 1998) compares the misfit to the size of the data:</p>
+<div class="arithmatex">\[
+Q = \frac{\mathrm{rms}(D_{\text{exp}} - D_{\text{calc}})}{\mathrm{rms}(D_{\text{exp}})}
+\]</div>
+<p>As a rough guide, well-refined structures give <span class="arithmatex">\(Q\)</span> of about 0.2 or less against independent data, and values above about 0.4 commonly point to a poor structure, a mis-assignment or internal motion. The Pearson correlation <span class="arithmatex">\(r\)</span> and the RMSD in Hz are reported as well.</p>
+<p>Two cautions apply:</p>
+<ul>
+<li><strong>Five RDCs fit anything.</strong> With five equations and five unknowns the fit is always exact (<span class="arithmatex">\(Q = 0\)</span>), which says nothing about the structure. Fewer than five cannot determine the tensor at all, and <code>fit_alignment_tensor</code> refuses them. In practice one wants many times more RDCs than parameters.</li>
+<li><strong>Geometry matters.</strong> If the bond vectors are all parallel, or all lie in one plane, some combination of tensor elements is unconstrained and the fit is refused. Vectors clustered near one direction, as in a single straight helix, give a fit that is technically determined but poorly conditioned. The reported <code>condition_number</code> (largest over smallest singular value of <span class="arithmatex">\(\mathbf{M}\)</span>) flags this: the tensor can then be badly wrong even when <span class="arithmatex">\(Q\)</span> looks good.</li>
+</ul>
+<h3 id="function-fit_alignment_tensor">Function: <code>fit_alignment_tensor</code></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">synth_nmr</span><span class="w"> </span><span class="kn">import</span> <span class="n">fit_alignment_tensor</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># measured: {residue_id: RDC in Hz}, e.g. parsed from a BMRB entry</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">fit</span> <span class="o">=</span> <span class="n">fit_alignment_tensor</span><span class="p">(</span><span class="n">structure</span><span class="p">,</span> <span class="n">measured</span><span class="p">)</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">fit</span><span class="o">.</span><span class="n">Da</span><span class="p">,</span> <span class="n">fit</span><span class="o">.</span><span class="n">R</span><span class="p">)</span>          <span class="c1"># axial component (Hz) and rhombicity</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="nb">print</span><span class="p">(</span><span class="n">fit</span><span class="o">.</span><span class="n">euler_angles</span><span class="p">)</span>       <span class="c1"># orientation of the principal axes (degrees, ZYZ)</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="nb">print</span><span class="p">(</span><span class="n">fit</span><span class="o">.</span><span class="n">q_factor</span><span class="p">)</span>           <span class="c1"># goodness of fit</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="nb">print</span><span class="p">(</span><span class="n">fit</span><span class="o">.</span><span class="n">back_calculated</span><span class="p">)</span>    <span class="c1"># {residue_id: RDC predicted by the fitted tensor}</span>
+</span></code></pre></div>
+<p>The fit uses the same residue selection and the same tensor convention as <code>calculate_rdcs</code>, so the two round-trip. RDCs generated by <code>calculate_rdcs</code> with a given <span class="arithmatex">\(D_a\)</span> and <span class="arithmatex">\(R\)</span> fit back to those values, and rotating the structure into the fitted principal axis frame with <code>fit.rotation.T</code> and calling <code>calculate_rdcs(structure, fit.Da, fit.R)</code> reproduces <code>fit.back_calculated</code>.</p>
+<h3 id="references">References</h3>
+<ul>
+<li>Losonczi, J. A., Andrec, M., Fischer, M. W. F. &amp; Prestegard, J. H. (1999). Order matrix analysis of residual dipolar couplings using singular value decomposition. <em>J. Magn. Reson.</em> 138, 334–342.</li>
+<li>Cornilescu, G., Marquardt, J. L., Ottiger, M. &amp; Bax, A. (1998). Validation of protein structure from anisotropic carbonyl chemical shifts in a dilute liquid crystalline phase. <em>J. Am. Chem. Soc.</em> 120, 6836–6837.</li>
+</ul>
 
 
 
