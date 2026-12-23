@@ -10,7 +10,7 @@ Use the navigation sidebar to explore the specific modules:
 *   **[Relaxation](relaxation.md)**: `calculate_relaxation_rates()`, `predict_order_parameters()`
 *   **[Nuclear Overhauser Effects (NOEs)](nmr.md)**: `calculate_synthetic_noes()`
 *   **[J-Couplings](j_coupling.md)**: `calculate_hn_ha_coupling()`
-*   **[Residual Dipolar Couplings (RDCs)](rdc.md)**: `calculate_rdcs()`
+*   **[Residual Dipolar Couplings (RDCs)](rdc.md)**: `calculate_rdcs()`, `fit_alignment_tensor()`
 *   **[Data Pipeline](data_pipeline.md)**: Data loading and caching
 *   **[NEF IO](nef_io.md)**: NMR Exchange Format parsing
 *   **[Neural Shifts](neural_shifts.md)**: GNN-based shift prediction
