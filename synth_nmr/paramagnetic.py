@@ -152,7 +152,13 @@ def calculate_pcs(
             "'euler_angles' must be three finite angles (alpha, beta, gamma) in degrees."
         )
 
-    selected = structure[np.isin(structure.atom_name, list(atom_names))]
+    # Build the mask from equality tests rather than np.isin, whose declared
+    # return type does not match biotite's indexing signature under the stubs
+    # of some NumPy versions (mypy rejects it with NumPy 2.2).
+    mask = np.zeros(structure.array_length(), dtype=bool)
+    for name in atom_names:
+        mask |= structure.atom_name == name
+    selected = structure[mask]
     if selected.array_length() == 0:
         logger.warning(f"No atoms named {tuple(atom_names)} in the structure. Returning no PCS.")
         return {}
