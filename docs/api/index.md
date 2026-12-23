@@ -15,6 +15,7 @@ Use the navigation sidebar to explore the specific modules:
 *   **[Data Pipeline](data_pipeline.md)**: Data loading and caching
 *   **[NEF IO](nef_io.md)**: NMR Exchange Format parsing
 *   **[Neural Shifts](neural_shifts.md)**: GNN-based shift prediction
+*   **[Embeddings](embeddings.md)**: `embed_structure()`, optional ESM-2 features
 *   **[Trajectory](trajectory.md)**: MD trajectory processing
 *   **[Validation](validation.md)**: Observables validation against experiment
 *   **[Structure Utils](structure_utils.md)**: Utilities for structural analysis

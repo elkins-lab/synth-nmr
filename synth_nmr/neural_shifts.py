@@ -175,19 +175,29 @@ _DEFAULT_CHECKPOINT = os.path.join(os.path.dirname(__file__), "models", "neural_
 # ── Feature engineering ──────────────────────────────────────────────────────
 
 
-def build_residue_features(structure: Any) -> np.ndarray:
+def build_residue_features(structure: Any, embedding: Optional[np.ndarray] = None) -> np.ndarray:
     """
-    Build the per-residue feature matrix (shape [N_residues, 74]) from a
-    biotite AtomArray.
+    Build the per-residue feature matrix from a biotite AtomArray.
 
     This is the bridge between raw 3D protein structure and the MLP's input
     space.  All features are unitless or normalised to aid optimisation.
 
     Args:
         structure: biotite.structure.AtomArray (any backbone-complete protein).
+        embedding: Optional [N_residues, D] array of pre-trained language model
+            features, as produced by `synth_nmr.embeddings.embed_structure()`,
+            appended to the right of the 74 hand-designed columns.  Its rows
+            must correspond to the same residues in the same order, which
+            `embed_structure` guarantees for the same structure.
 
     Returns:
-        float32 numpy array of shape [N_residues, 74].
+        float32 numpy array of shape [N_residues, 74] when `embedding` is None,
+        or [N_residues, 74 + D] when it is given.
+
+    Raises:
+        ValueError: If `embedding` has the wrong number of rows, which would
+            otherwise attach each residue's features to another residue's
+            embedding.
     """
     import math
 
@@ -200,7 +210,8 @@ def build_residue_features(structure: Any) -> np.ndarray:
     protein_mask: np.ndarray = struc.filter_amino_acids(structure)
     structure = structure[protein_mask]
     if structure.array_length() == 0:
-        return np.zeros((0, 74), dtype=np.float32)
+        n_embed = 0 if embedding is None else int(np.asarray(embedding).shape[-1])
+        return np.zeros((0, N_FEATURES + n_embed), dtype=np.float32)
 
     # ── Collect per-residue data ──────────────────────────────────────────
     res_starts: np.ndarray = struc.get_residue_starts(structure)
@@ -318,13 +329,31 @@ def build_residue_features(structure: Any) -> np.ndarray:
 
         assert col == N_FEATURES, f"Feature column count mismatch: {col} != {N_FEATURES}"
 
-    return cast(np.ndarray, X)
+    if embedding is None:
+        return cast(np.ndarray, X)
+
+    # The embedding is produced from the sequence and the features from the
+    # coordinates, by two code paths that filter residues separately. A row
+    # count mismatch means they disagree about which residues exist, so the
+    # columns would be misaligned by an unknown offset; fail instead.
+    embedding = np.asarray(embedding, dtype=np.float32)
+    if embedding.ndim != 2 or embedding.shape[0] != n_res:
+        raise ValueError(
+            f"Embedding has shape {embedding.shape}, expected ({n_res}, D) to match "
+            f"the {n_res} residues of this structure."
+        )
+    return cast(np.ndarray, np.hstack([X, embedding]))
 
 
-def build_graph_data(structure: Any) -> Any:
+def build_graph_data(structure: Any, embedding: Optional[np.ndarray] = None) -> Any:
     """
     Builds a torch_geometric.data.Data object from an AtomArray.
     Uses C-alpha distance (<= 8.0 A) to define edges.
+
+    Args:
+        structure: biotite.structure.AtomArray.
+        embedding: Optional per-residue language model features, passed
+            through to build_residue_features().
     """
     try:
         import torch
@@ -343,7 +372,7 @@ def build_graph_data(structure: Any) -> Any:
     if structure.array_length() == 0:
         return None
 
-    X = build_residue_features(structure)
+    X = build_residue_features(structure, embedding=embedding)
     x = torch.tensor(X, dtype=torch.float32)
 
     res_starts: np.ndarray = struc.get_residue_starts(structure)
@@ -536,16 +565,46 @@ class NeuralShiftPredictor:
         model_path: Optional[str] = None,
         hidden_dims: Tuple[int, ...] = (128, 64, 32),
         model_type: str = "gnn",
+        embedding_model: Optional[str] = None,
+        embedding_cache_dir: Optional[str] = None,
     ) -> None:
+        """
+        Args:
+            model_path: Checkpoint to load. Defaults to the bundled one.
+            hidden_dims: Hidden layer widths, when building a fresh model.
+            model_type: "gnn" or "mlp", when building a fresh model.
+            embedding_model: Optional ESM-2 checkpoint whose per-residue
+                embedding is appended to the hand-designed features. A loaded
+                checkpoint overrides this with the value it was trained with,
+                since features and weights have to agree.
+            embedding_cache_dir: Where to cache embeddings; see
+                `synth_nmr.embeddings.default_cache_dir()`.
+        """
         self.hidden_dims = hidden_dims
         self.model_type = model_type
+        self.embedding_model = embedding_model
+        self.embedding_cache_dir = embedding_cache_dir
+        # Input width of the current model. Tracked rather than assumed,
+        # because an embedding widens it and save() has to record the truth.
+        self.n_features = N_FEATURES + self._embedding_width()
         self.model: Any = None
         self._model_path: Optional[str] = None
 
-        if model_path:
-            self.load(model_path)
-        elif os.path.exists(_DEFAULT_CHECKPOINT):
-            self.load(_DEFAULT_CHECKPOINT)
+        if model_path or os.path.exists(_DEFAULT_CHECKPOINT):
+            self.load(model_path or _DEFAULT_CHECKPOINT)
+            # load() replaces embedding_model with whatever the checkpoint was
+            # trained on, because features and weights must agree. Say so when
+            # that silently discards what the caller asked for, rather than
+            # letting them believe embeddings are in use when they are not.
+            if embedding_model is not None and self.embedding_model != embedding_model:
+                logger.warning(
+                    "Checkpoint %s was trained with embedding_model=%r, not the requested "
+                    "%r; the checkpoint's features are used. Train a checkpoint with "
+                    "--embedding-model to use that embedding.",
+                    model_path or _DEFAULT_CHECKPOINT,
+                    self.embedding_model,
+                    embedding_model,
+                )
         else:
             # Warning, not info: an untrained model still returns a full set of
             # plausible-looking shifts, so without this the caller has nothing
@@ -594,13 +653,14 @@ class NeuralShiftPredictor:
         empirical = predict_empirical_shifts(structure)
 
         # Step 2 — Build feature matrix and run the neural correction
+        embedding = self._embed(structure)
         if self.model_type == "gnn":
-            data = build_graph_data(structure)
+            data = build_graph_data(structure, embedding=embedding)
             self.model.eval()
             with torch.no_grad():
                 delta = self.model(data.x, data.edge_index).numpy()
         else:
-            X = build_residue_features(structure)
+            X = build_residue_features(structure, embedding=embedding)
             x = torch.tensor(X, dtype=torch.float32)
             self.model.eval()
             with torch.no_grad():
@@ -662,11 +722,18 @@ class NeuralShiftPredictor:
 
         Checkpoint format:
             {
-              "state_dict" : OrderedDict of parameter tensors,
-              "hidden_dims": tuple of ints,    ← architecture metadata
-              "n_features" : int,
-              "n_outputs"  : int,
+              "state_dict"     : OrderedDict of parameter tensors,
+              "hidden_dims"    : tuple of ints,    ← architecture metadata
+              "n_features"     : int,              ← 74, or 74 + embedding width
+              "n_outputs"      : int,
+              "model_type"     : "gnn" | "mlp",
+              "embedding_model": str | None,       ← ESM-2 checkpoint, if any
             }
+
+        `embedding_model` is what makes a checkpoint trained with embeddings
+        distinguishable from one trained without: the two have different input
+        widths, and loading one as the other would either fail with a shape
+        error or, worse, run on features the weights were never fitted to.
 
         Storing architecture metadata alongside weights makes the checkpoint
         fully self-describing — you can reconstruct the model on any machine
@@ -682,9 +749,13 @@ class NeuralShiftPredictor:
             {
                 "state_dict": self.model.state_dict(),
                 "hidden_dims": self.hidden_dims,
-                "n_features": N_FEATURES,
+                # The model's real input width, not the bare constant: with an
+                # embedding appended the two differ, and a checkpoint claiming
+                # 74 would be rebuilt at the wrong width on load.
+                "n_features": self.n_features,
                 "n_outputs": len(NUCLEUS_ORDER),
                 "model_type": self.model_type,
+                "embedding_model": self.embedding_model,
             },
             path,
         )
@@ -710,6 +781,17 @@ class NeuralShiftPredictor:
             ckpt = torch.load(path, map_location="cpu", weights_only=False)
             self.hidden_dims = tuple(ckpt["hidden_dims"])
             self.model_type = ckpt.get("model_type", "mlp")
+            # Checkpoints written before embeddings existed have no such key
+            # and were trained on the 74 features alone.
+            self.embedding_model = ckpt.get("embedding_model")
+            self.n_features = int(ckpt["n_features"])
+            expected = N_FEATURES + self._embedding_width()
+            if self.n_features != expected:
+                raise ValueError(
+                    f"Checkpoint {path} records n_features={self.n_features}, but its "
+                    f"embedding_model={self.embedding_model!r} implies {expected}. The "
+                    "checkpoint is inconsistent and its predictions would be meaningless."
+                )
 
             if self.model_type == "gnn":
                 self.model = _make_gnn(  # pragma: no cover
@@ -745,7 +827,29 @@ class NeuralShiftPredictor:
         After training on labelled data, the corrections become meaningful.
         """
         if self.model_type == "gnn":
-            self.model = _make_gnn(hidden_dims=self.hidden_dims)
+            self.model = _make_gnn(hidden_dims=self.hidden_dims, n_features=self.n_features)
         else:
-            self.model = _make_mlp(hidden_dims=self.hidden_dims)  # pragma: no cover
+            self.model = _make_mlp(  # pragma: no cover
+                hidden_dims=self.hidden_dims, n_features=self.n_features
+            )
         self.model.eval()
+
+    def _embedding_width(self) -> int:
+        """Width the configured embedding adds to the feature vector, or 0."""
+        if self.embedding_model is None:
+            return 0
+        from .embeddings import embedding_dim
+
+        return embedding_dim(self.embedding_model)
+
+    def _embed(self, structure: Any) -> Optional[np.ndarray]:
+        """Per-residue embedding for this structure, or None if not configured."""
+        if self.embedding_model is None:
+            return None
+        from .embeddings import embed_structure
+
+        return embed_structure(
+            structure,
+            model_name=self.embedding_model,
+            cache_dir=self.embedding_cache_dir,
+        )

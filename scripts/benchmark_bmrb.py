@@ -259,10 +259,24 @@ def _default(structure: struc.AtomArray) -> ShiftDict:
     return predict_chemical_shifts(structure)
 
 
+# Checkpoint the "neural" method loads. None means the bundled default.
+# Set by --neural-checkpoint, so a candidate checkpoint can be measured on the
+# held-out proteins without first overwriting the one the package ships.
+NEURAL_CHECKPOINT: str | None = None
+
+# Cache the predictor: constructing one loads a checkpoint, and with an ESM-2
+# embedding it also loads a language model, which is far too slow to repeat
+# for every protein.
+_NEURAL_PREDICTOR: object | None = None
+
+
 def _neural(structure: struc.AtomArray) -> ShiftDict:
     from synth_nmr.neural_shifts import NeuralShiftPredictor
 
-    return NeuralShiftPredictor().predict(structure)
+    global _NEURAL_PREDICTOR
+    if _NEURAL_PREDICTOR is None:
+        _NEURAL_PREDICTOR = NeuralShiftPredictor(model_path=NEURAL_CHECKPOINT)
+    return _NEURAL_PREDICTOR.predict(structure)  # type: ignore[attr-defined]
 
 
 PREDICTORS: dict[str, Predictor] = {
@@ -430,6 +444,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         choices=sorted(PREDICTORS),
         help="Predictors to evaluate (default: empirical)",
     )
+    parser.add_argument(
+        "--neural-checkpoint",
+        type=str,
+        help="Checkpoint for the 'neural' method (default: the bundled one)",
+    )
     parser.add_argument("--cache-dir", type=Path, default=DEFAULT_CACHE)
     parser.add_argument("--markdown", type=Path, help="Write the report as Markdown")
     parser.add_argument("--json", type=Path, help="Write the full metrics as JSON")
@@ -441,6 +460,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         format="%(levelname)s: %(message)s",
     )
     logger.setLevel(logging.INFO)  # always show pair accept/refuse decisions
+
+    global NEURAL_CHECKPOINT
+    NEURAL_CHECKPOINT = args.neural_checkpoint
 
     results = []
     for pair in load_pairs(args.pairs):

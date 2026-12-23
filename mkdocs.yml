@@ -54,6 +54,7 @@ nav:
     - RDCs (Orientations): science/rdcs.md
     - Paramagnetic NMR (PCS & PRE): science/paramagnetic.md
     - Ensemble NMR & MD: science/trajectory.md
+    - Language Model Embeddings: science/embeddings.md
   - Tutorials:
     - Basic Predictions: tutorials/basic_nmr_prediction.ipynb
     - Advanced Observables: tutorials/advanced_observables.ipynb
@@ -70,6 +71,7 @@ nav:
     - Data Pipeline: api/data_pipeline.md
     - NEF IO: api/nef_io.md
     - Neural Shifts: api/neural_shifts.md
+    - Embeddings: api/embeddings.md
     - Trajectory: api/trajectory.md
     - Validation: api/validation.md
     - Structure Utils: api/structure_utils.md

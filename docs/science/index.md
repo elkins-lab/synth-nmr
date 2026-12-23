@@ -35,3 +35,4 @@ We will explore the biophysics behind the observables that `synth-nmr` predicts,
 *   **[Global Orientations (RDCs)](rdcs.md)**: Alignment tensors and structural elucidation.
 *   **[Paramagnetic NMR (PCS & PRE)](paramagnetic.md)**: Long-range restraints from a paramagnetic centre.
 *   **[Ensemble NMR & MD](trajectory.md)**: Time-averaging over dynamic conformational ensembles — accessible to NMR beginners.
+*   **[Language Model Embeddings (ESM-2)](embeddings.md)**: Optional pre-trained sequence features, and why they do not help at this dataset size.
