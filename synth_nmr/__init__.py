@@ -8,6 +8,7 @@ structures, including:
 - Chemical shifts (SPARTA+ with ring currents)
 - J-couplings (Karplus equation)
 - RDC calculations and alignment tensor fitting
+- Pseudocontact shifts (PCS) from a paramagnetic centre
 - NEF format I/O for NMR data exchange
 - MD trajectory loading and ensemble-averaged NMR observables
 
@@ -20,6 +21,7 @@ __version__ = "0.12.0"
 from .chemical_shifts import calculate_csi, predict_chemical_shifts
 from .j_coupling import calculate_hn_ha_coupling
 from .nmr import calculate_synthetic_noes
+from .paramagnetic import calculate_pcs
 from .rdc import AlignmentTensorFit, calculate_rdcs, fit_alignment_tensor
 from .relaxation import calculate_relaxation_rates, predict_order_parameters
 from .trajectory import (
@@ -42,6 +44,7 @@ __all__ = [
     "calculate_rdcs",
     "fit_alignment_tensor",
     "AlignmentTensorFit",
+    "calculate_pcs",
     # Trajectory / Ensemble NMR
     "TrajectoryEnsemble",
     "load_trajectory",
