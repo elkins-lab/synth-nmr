@@ -268,6 +268,20 @@ def test_prolines_are_skipped_as_in_calculate_rdcs():
     assert fit.residues_used == tuple(sorted(rdcs))
 
 
+def test_zero_length_vectors_are_skipped():
+    """An H placed on top of its N has no direction, so it cannot be fitted."""
+    structure = _structure_from_vectors(_random_vectors(8, seed=4))
+    h_of_residue_3 = (structure.res_id == 3) & (structure.atom_name == "H")
+    n_of_residue_3 = (structure.res_id == 3) & (structure.atom_name == "N")
+    structure.coord[h_of_residue_3] = structure.coord[n_of_residue_3]
+
+    rdcs = calculate_rdcs(structure, Da=10.0, R=0.3)
+    assert 3 not in rdcs
+    fit = fit_alignment_tensor(structure, {**rdcs, 3: 5.0})
+    assert 3 not in fit.residues_used
+    assert fit.residues_used == tuple(rdcs)
+
+
 def test_rejects_non_atomarray():
     with pytest.raises(TypeError, match="AtomArray"):
         fit_alignment_tensor("not a structure", {1: 1.0})
