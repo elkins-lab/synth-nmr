@@ -8,10 +8,10 @@ This document serves as a repository for future ideas, feature proposals, and po
     Currently, the project calculates the $^3J_{H_N, H_\alpha}$ coupling (using Vuister & Bax coefficients) as well as:
     - [x] $^3J_{H_\alpha, H_\beta}$ (derived from the $\chi_1$ side-chain angle).
     - [x] $^3J_{C', C_\gamma}$ couplings.
-- [ ] **Paramagnetic Relaxation Enhancements (PRE) & Pseudocontact Shifts (PCS)** ([#15](https://github.com/elkins-lab/synth-nmr/issues/15)):
+- [x] **Paramagnetic Relaxation Enhancements (PRE) & Pseudocontact Shifts (PCS)** ([#15](https://github.com/elkins-lab/synth-nmr/issues/15)):
     Adding support for predicting PREs and PCSs. These spatial observables are critical in modern NMR for analyzing long-range distances and large multi-domain proteins or protein-ligand complexes.
     - [x] Pseudocontact shifts from a $\Delta\chi$ tensor and a metal position. *(`calculate_pcs` in `synth_nmr/paramagnetic.py`, documented in `docs/science/paramagnetic.md`.)*
-    - [ ] PREs ($\Gamma_1$, $\Gamma_2$) from the Solomon–Bloembergen equations, for a spin label at a given residue.
+    - [x] PREs ($\Gamma_1$, $\Gamma_2$) from the Solomon–Bloembergen equations, for a spin label at a given residue. *(`calculate_pre` and `spin_label_position` in `synth_nmr/paramagnetic.py`.)*
 
 ## 2. Advancing the Machine Learning Pipeline
 
