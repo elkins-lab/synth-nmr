@@ -75,15 +75,26 @@ def build_dataset(dataset_pairs: list):
     for idx, (struct, exp_shifts) in enumerate(dataset_pairs):
         try:
             X = build_residue_features(struct)
-            res_starts = struc.get_residue_starts(struct)
+
+            # Residue starts must come from the SAME filtered structure that
+            # build_residue_features used: it calls filter_amino_acids first,
+            # so a water, ligand or modified residue standing before a protein
+            # residue would otherwise pair each later feature row with the
+            # wrong residue's shifts, and run off the end of X.
+            protein = struct[struc.filter_amino_acids(struct)]
+            res_starts = struc.get_residue_starts(protein)
+            if len(res_starts) != len(X):
+                raise RuntimeError(
+                    f"{len(X)} feature rows for {len(res_starts)} amino-acid residues"
+                )
 
             # We pre-allocate X and y, but might not use all rows if a residue lacks shifts
             X_valid = []
             y_valid = []
 
             for i, start in enumerate(res_starts):
-                res_id = int(struct.res_id[start])
-                res_name = struct.res_name[start]
+                res_id = int(protein.res_id[start])
+                res_name = protein.res_name[start]
 
                 emp_atoms = exp_shifts.get(res_id, {})
                 rc = RANDOM_COIL_SHIFTS.get(res_name, {})
@@ -110,7 +121,15 @@ def build_dataset(dataset_pairs: list):
                 y_list.append(np.array(y_valid, dtype=np.float32))
 
         except Exception as e:
-            logger.warning("Dataset build: skipping structure %d: %s", idx, e)
+            # Logged at ERROR, not WARNING: dropping a structure silently
+            # shrinks the training set, and with only a handful of proteins
+            # that is a result-changing loss rather than a detail.
+            logger.error(
+                "Dataset build: SKIPPING structure %d, it contributes no training data: %s",
+                idx,
+                e,
+                exc_info=True,
+            )
 
     if not X_list:
         raise RuntimeError("No structures could be processed for the dataset.")
