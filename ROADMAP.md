@@ -17,7 +17,7 @@ This document serves as a repository for future ideas, feature proposals, and po
 
 - [ ] **Structural Encoders & Pre-trained Embeddings** ([#16](https://github.com/elkins-lab/synth-nmr/issues/16)):
     The current GNN relies on Euclidean distances bounded by a `scipy.spatial.KDTree`. To give the GNN a deeper understanding of the chemical environment:
-    - [ ] Integrate pre-trained protein language model embeddings (e.g., ESM-2).
+    - [x] Integrate pre-trained protein language model embeddings (e.g., ESM-2). *(`synth_nmr/embeddings.py`, optional via `synth-nmr[embeddings]`. Measured on held-out proteins over four seeds: worse on five of six nuclei, because with only eight training proteins the embedding lets the model memorise per-entry referencing. Off by default; see `docs/science/embeddings.md`. Revisit after [#19](https://github.com/elkins-lab/synth-nmr/issues/19).)*
     - [ ] Incorporate learned structural features (e.g., inverse-folding encodings like ProteinMPNN).
 - [ ] **SE(3)-Equivariant Neural Architectures** ([#17](https://github.com/elkins-lab/synth-nmr/issues/17)):
     Upgrade the architecture from a standard Graph Attention Network (GAT) to an SE(3)-equivariant model (like EGNN). This naturally maintains the 3D rotational and translational invariance of protein atomic coordinates inherently better than standard message passing.

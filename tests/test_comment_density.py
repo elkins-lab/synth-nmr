@@ -69,6 +69,7 @@ def calculate_comment_ratio(file_path):
         ("synth_nmr/chemical_shifts.py", 0.85),
         ("synth_nmr/data_pipeline.py", 0.40),
         ("synth_nmr/data.py", 0.95),
+        ("synth_nmr/embeddings.py", 1.35),
         ("synth_nmr/j_coupling.py", 1.50),
         ("synth_nmr/nef_io.py", 0.95),
         ("synth_nmr/neural_shifts.py", 1.00),

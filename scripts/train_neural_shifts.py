@@ -54,11 +54,11 @@ NUCLEUS_ORDER = ["HA", "CA", "CB", "C", "N", "H"]
 # ---------------------------------------------------------------------------
 
 
-def build_dataset(dataset_pairs: list):
+def build_dataset(dataset_pairs: list, embedder=None):
     """
     Build (X, y) arrays from a list of (AtomArray, ExperimentalShifts) pairs.
 
-    X : [N_residues_total, 74]  — feature vectors
+    X : [N_residues_total, 74 (+ embedding width)]  — feature vectors
     y : [N_residues_total,  6]  — ΔCS targets (experimental − random coil)
 
     Returns (X, y) as float32 numpy arrays, and the count of successfully
@@ -74,7 +74,11 @@ def build_dataset(dataset_pairs: list):
 
     for idx, (struct, exp_shifts) in enumerate(dataset_pairs):
         try:
-            X = build_residue_features(struct)
+            # The embedding is built from the sequence, which filter_amino_acids
+            # has already reduced to the same residues as the features, so the
+            # two line up row for row.
+            embedding = None if embedder is None else embedder(struct)
+            X = build_residue_features(struct, embedding=embedding)
 
             # Residue starts must come from the SAME filtered structure that
             # build_residue_features used: it calls filter_amino_acids first,
@@ -160,6 +164,7 @@ def train(
     batch_size: int = 64,
     lr: float = 1e-3,
     random_state: int = 42,
+    weight_decay: float = 1e-4,
 ):
     """
     Train the MLP and return the trained model.
@@ -188,12 +193,12 @@ def train(
     X_te = torch.tensor(X_test, dtype=torch.float32, device=device)
     y_te = torch.tensor(y_test, dtype=torch.float32, device=device)
 
-    model = _make_mlp(hidden_dims=hidden_dims).to(device)
+    model = _make_mlp(hidden_dims=hidden_dims, n_features=X_train.shape[1]).to(device)
     n_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
     logger.info("Model: %d trainable parameters", n_params)
 
     criterion = nn.MSELoss()
-    optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
         optimizer, T_max=epochs, eta_min=lr / 100
     )
@@ -281,6 +286,16 @@ def main():
     parser.add_argument("--lr", type=float, default=1e-3, help="Initial learning rate")
     parser.add_argument("--test-size", type=float, default=0.2, help="Held-out fraction")
     parser.add_argument("--random-state", type=int, default=42)
+    parser.add_argument("--weight-decay", type=float, default=1e-4, help="AdamW weight decay")
+    parser.add_argument(
+        "--embedding-model",
+        type=str,
+        default=None,
+        help=(
+            "Append per-residue ESM-2 features from this checkpoint "
+            "(e.g. esm2_t12_35M_UR50D). Needs: pip install synth-nmr[embeddings]"
+        ),
+    )
     parser.add_argument(
         "--output",
         type=str,
@@ -310,7 +325,17 @@ def main():
         sys.exit(1)
 
     # 2 — Build feature/label dataset
-    X, y = build_dataset(dataset_pairs)
+    embedder = None
+    if args.embedding_model:
+        from synth_nmr.embeddings import cached_embedder, embedding_dim
+
+        logger.info(
+            "Appending %d-dim %s embeddings to the 74 structural features",
+            embedding_dim(args.embedding_model),
+            args.embedding_model,
+        )
+        embedder = cached_embedder(args.embedding_model)
+    X, y = build_dataset(dataset_pairs, embedder=embedder)
 
     # 3 — Train/test split (stratify not needed for regression)
     X_train, X_test, y_train, y_test = train_test_split(
@@ -328,6 +353,7 @@ def main():
         batch_size=args.batch_size,
         lr=args.lr,
         random_state=args.random_state,
+        weight_decay=args.weight_decay,
     )
 
     # 5 — Evaluate
@@ -343,6 +369,11 @@ def main():
     # into a GNN fails. save() reads this attribute, so without it the script
     # cannot write a checkpoint at all.
     predictor.model_type = "mlp"
+    predictor.embedding_model = args.embedding_model
+    predictor.embedding_cache_dir = None
+    # The true input width, which save() records so load() rebuilds the model
+    # at the same size and refuses a checkpoint whose metadata disagrees.
+    predictor.n_features = X.shape[1]
     predictor.model = model
     predictor._model_path = None
 

@@ -42,6 +42,14 @@ ml = [
     "torch-geometric>=2.3.0",
     "scikit-learn>=1.0.0",
 ]
+embeddings = [
+    # Pre-trained ESM-2 features for the neural shift model (optional).
+    # transformers rather than fair-esm: fair-esm has had no release since
+    # 2022 and pins old torch APIs, while transformers ships ESM-2 natively,
+    # is maintained, and is already a common dependency in this space.
+    # torch comes from the [ml] extra, which this one is used alongside.
+    "transformers>=4.30",
+]
 dev = [
     # ruff and mypy are pinned exactly: both gate CI on rules that change
     # between releases, so a new version can turn CI red with no change to the
@@ -144,6 +152,7 @@ module = [
     "sklearn.*",
     "scipy.*",
     "mdtraj.*",
+    "transformers.*",
 ]
 ignore_missing_imports = true
 
