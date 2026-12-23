@@ -608,14 +608,33 @@ class NeuralShiftPredictor:
                 delta = self.model(x).numpy()
 
         # Step 3 — Add corrections to Random Coil baseline
-        # Map residue index → (chain_id, res_id) for merging
-        res_starts: np.ndarray = struc.get_residue_starts(structure)
+        # Map residue index → (chain_id, res_id) for merging.
+        #
+        # Residue starts must come from the SAME filtered structure the feature
+        # matrix was built from. build_residue_features and build_graph_data
+        # both call filter_amino_acids first, so a water, ligand, ion or
+        # modified residue standing before a protein residue would otherwise
+        # shift every later row of `delta` against the residue it is applied
+        # to, and run off the end of the array once the shift exceeds the
+        # number of amino acids.
+        protein: Any = structure[struc.filter_amino_acids(structure)]
+        res_starts: np.ndarray = struc.get_residue_starts(protein)
         result: Dict[str, Dict[int, Dict[str, float]]] = {}
 
+        # The two are built independently, so check rather than trust: this
+        # fails here, where the cause is visible, instead of as an IndexError
+        # or a quietly misaligned shift further down.
+        if len(res_starts) != len(delta):
+            raise RuntimeError(
+                f"Neural correction has {len(delta)} rows for {len(res_starts)} amino-acid "
+                "residues. The feature matrix and the residue list disagree, so shifts "
+                "cannot be matched to residues."
+            )
+
         for i, start in enumerate(res_starts):
-            chain_id = structure.chain_id[start]
-            res_id = int(structure.res_id[start])
-            res_name = structure.res_name[start]
+            chain_id = protein.chain_id[start]
+            res_id = int(protein.res_id[start])
+            res_name = protein.res_name[start]
 
             # Start from empirical shifts for this residue just to know which atoms exist
             emp_atoms = empirical.get(chain_id, {}).get(res_id, {})
