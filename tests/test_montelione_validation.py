@@ -9,7 +9,7 @@ from synth_nmr.structure_utils import calculate_c_beta_deviations
 from synth_nmr.validation import calculate_cs_r_factor, calculate_dp_score, calculate_rpf_scores
 
 
-def test_rpf_scores_and_dp_score():
+def test_rpf_scores_and_dp_score() -> None:
     """
     Test RPF and DP scores with synthetic data.
     """
@@ -34,7 +34,7 @@ def test_rpf_scores_and_dp_score():
     assert rpf_mismatch["f_measure"] == 0.0
 
 
-def test_cs_r_factor():
+def test_cs_r_factor() -> None:
     """
     Test Chemical Shift R-factor with the corrected denominator.
 
@@ -60,7 +60,7 @@ def test_cs_r_factor():
     assert r_cs < 1.0
 
 
-def test_c_beta_deviations():
+def test_c_beta_deviations() -> None:
     """
     Test C-beta deviation calculation.
     """
