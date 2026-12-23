@@ -28,7 +28,7 @@
 # This module implements both.
 
 import logging
-from typing import Dict, Literal, Optional, Sequence, Tuple
+from typing import Dict, Literal, Optional, Sequence, Tuple, Union
 
 import biotite.structure as struc
 import numpy as np
@@ -43,6 +43,12 @@ from synth_core.constants import (
 from .rdc import _rotation_from_zyz
 
 logger = logging.getLogger(__name__)
+
+#: A point in space, in Angstrom. Either a plain sequence of three numbers or
+#: a NumPy array: :func:`spin_label_position` returns an array and is
+#: documented as feeding :func:`calculate_pre`, so a bare ``Sequence[float]``
+#: would reject this module's own output.
+Coordinates = Union[Sequence[float], np.ndarray]
 
 #: The unit in which Delta-chi tensor components are given, in m^3. Lanthanide
 #: Delta-chi values are a few to a few tens of 10^-32 m^3, and the literature
@@ -78,7 +84,7 @@ def _delta_chi_tensor(
 
 def calculate_pcs(
     structure: struc.AtomArray,
-    metal_position: Sequence[float],
+    metal_position: Coordinates,
     delta_chi_ax: float,
     delta_chi_rh: float = 0.0,
     euler_angles: Tuple[float, float, float] = (0.0, 0.0, 0.0),
@@ -97,7 +103,7 @@ def calculate_pcs(
     ----------
     structure : struc.AtomArray
         The structure, with coordinates in Angstrom.
-    metal_position : Sequence[float]
+    metal_position : Coordinates
         Coordinates of the paramagnetic centre (x, y, z), in Angstrom, in the
         same frame as ``structure``.
     delta_chi_ax : float
@@ -313,7 +319,7 @@ def spin_label_position(
 
 def calculate_pre(
     structure: struc.AtomArray,
-    label_position: Sequence[float],
+    label_position: Coordinates,
     tau_c_ns: float,
     field_mhz: float = 600.0,
     rate: Literal["gamma2", "gamma1"] = "gamma2",
@@ -335,7 +341,7 @@ def calculate_pre(
     ----------
     structure : struc.AtomArray
         The structure, with coordinates in Angstrom.
-    label_position : Sequence[float]
+    label_position : Coordinates
         Coordinates of the unpaired electron (x, y, z), in Angstrom, in the
         same frame as ``structure``. :func:`spin_label_position` gives a
         simple estimate from a residue number.
