@@ -12,7 +12,7 @@ import synth_nmr.scripts
 
 
 def _make_dummy_dataset() -> list[Any]:
-    structure = struc.AtomArray(3)
+    structure: struc.AtomArray = struc.AtomArray(3)
     structure.res_id = np.array([1, 2, 3])
     structure.res_name = np.array(["ALA", "GLY", "VAL"])
     structure.chain_id = np.array(["A", "A", "A"])

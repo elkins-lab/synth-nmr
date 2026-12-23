@@ -142,7 +142,7 @@ def _write_star(path: Any, residues: Any, offset: Any = 0) -> None:
 
 def _structure(residues: Any, first_res_id: Any = 1, chain: Any = "A") -> struc.AtomArray:
     """Build a one-atom-per-residue AtomArray for the given residue names."""
-    atoms = struc.AtomArray(len(residues))
+    atoms: struc.AtomArray = struc.AtomArray(len(residues))
     atoms.coord = np.zeros((len(residues), 3), dtype=np.float32)
     atoms.chain_id = np.array([chain] * len(residues))
     atoms.res_id = np.arange(first_res_id, first_res_id + len(residues))

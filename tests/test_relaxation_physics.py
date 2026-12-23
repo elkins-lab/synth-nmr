@@ -10,7 +10,7 @@ from synth_nmr.relaxation import (
 )
 
 
-def test_predict_s2_from_sasa():
+def test_predict_s2_from_sasa() -> None:
     """
     Test the isolated modulation of S2 based on Relative Solvent Accessible Surface Area.
 
@@ -34,7 +34,7 @@ def test_predict_s2_from_sasa():
     assert math.isclose(s2_half, expected_half, rel_tol=1e-5)
 
 
-def test_apply_termini_effects():
+def test_apply_termini_effects() -> None:
     """
     Test the isolated logic that assigning lower order parameters to N/C termini due to fraying.
 
@@ -58,7 +58,7 @@ def test_apply_termini_effects():
     assert _apply_termini_effects(100, start_res, end_res, base_s2) == 0.50
 
 
-def test_calculate_dipolar_constant():
+def test_calculate_dipolar_constant() -> None:
     """
     Test the isolated calculation of the squared Dipolar integration constant (d^2).
     """
@@ -71,7 +71,7 @@ def test_calculate_dipolar_constant():
     assert isinstance(d_sq, float)
 
 
-def test_calculate_spectral_density_tau_f():
+def test_calculate_spectral_density_tau_f() -> None:
     import numpy as np
 
     from synth_nmr.relaxation import spectral_density
@@ -84,7 +84,7 @@ def test_calculate_spectral_density_tau_f():
     assert isinstance(j, float)
 
 
-def test_calculate_csa_constant():
+def test_calculate_csa_constant() -> None:
     """
     Test the isolated calculation of the squared CSA constant (c^2).
     """
