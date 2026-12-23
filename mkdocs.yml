@@ -52,7 +52,7 @@ nav:
     - NOEs (Distances): science/noes.md
     - J-Couplings (Dihedrals): science/j_couplings.md
     - RDCs (Orientations): science/rdcs.md
-    - Pseudocontact Shifts (Paramagnetic): science/paramagnetic.md
+    - Paramagnetic NMR (PCS & PRE): science/paramagnetic.md
     - Ensemble NMR & MD: science/trajectory.md
   - Tutorials:
     - Basic Predictions: tutorials/basic_nmr_prediction.ipynb
