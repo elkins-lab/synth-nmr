@@ -181,10 +181,22 @@ def test_cache_path_varies_with_sequence_and_model():
     assert a.endswith(".npy") and "esm2_t6_8M_UR50D" in a
 
 
-def test_cache_path_ignores_repo_prefix():
+def test_cache_path_ignores_the_default_repo_prefix():
+    """A bare name and facebook's repo id are the same checkpoint."""
     assert _cache_path("ACDE", "facebook/esm2_t6_8M_UR50D", "/c") == _cache_path(
         "ACDE", "esm2_t6_8M_UR50D", "/c"
     )
+
+
+def test_cache_path_distinguishes_a_fine_tuned_fork():
+    """A fork of the same name must not read the original's cached vectors.
+
+    Its width is identical, so the shape guard in embed_sequence cannot catch
+    the collision; only the path keeps them apart.
+    """
+    original = _cache_path("ACDE", "esm2_t6_8M_UR50D", "/c")
+    fork = _cache_path("ACDE", "myorg/esm2_t6_8M_UR50D", "/c")
+    assert original != fork
 
 
 # --- embed_sequence ---------------------------------------------------------
@@ -506,8 +518,6 @@ def test_load_model_prefixes_the_repo_and_freezes_weights(monkeypatch):
     import sys
     import types
 
-    import torch
-
     from synth_nmr.embeddings import _load_model
 
     seen = {}
@@ -552,8 +562,38 @@ def test_load_model_prefixes_the_repo_and_freezes_weights(monkeypatch):
     assert seen["add_pooling_layer"] is False
     assert model.evaluated, "the model must be in eval mode for inference"
     assert all(p.frozen for p in model.parameters()), "used frozen, never fine-tuned"
-    # Gradients stay enabled globally: the caller's training loop needs them.
-    assert torch.is_grad_enabled()
+
+
+@needs_torch
+@pytest.mark.parametrize("grad_enabled", [True, False])
+def test_load_model_leaves_the_global_autograd_flag_alone(monkeypatch, grad_enabled):
+    """Freezing is per parameter, so a caller's no_grad() block is not disturbed."""
+    import sys
+    import types
+
+    import torch
+
+    from synth_nmr.embeddings import _load_model
+
+    class FakeModel:
+        def eval(self):
+            pass
+
+        def parameters(self):
+            return []
+
+    fake = types.ModuleType("transformers")
+    fake.AutoTokenizer = types.SimpleNamespace(from_pretrained=lambda repo: None)
+    fake.EsmModel = types.SimpleNamespace(
+        from_pretrained=lambda repo, add_pooling_layer=True: FakeModel()
+    )
+    monkeypatch.setitem(sys.modules, "transformers", fake)
+
+    with torch.set_grad_enabled(grad_enabled):
+        _load_model(FAKE_MODEL)
+        # Flipping this on inside a caller's no_grad() would make every later
+        # op in their loop build an autograd graph.
+        assert torch.is_grad_enabled() is grad_enabled
 
 
 @needs_torch
@@ -584,3 +624,16 @@ def test_load_model_accepts_an_explicit_repo(monkeypatch):
     _load_model("some-org/custom-esm")
     # A name that already names a repo is passed through unchanged.
     assert seen["repo"] == "some-org/custom-esm"
+
+
+def test_sequence_and_features_agree_on_amber_named_residues():
+    """The two feature blocks must select the same residues, whatever the names.
+
+    biotite's filter_amino_acids rejects the Amber protonation names outright,
+    so both paths drop them; what matters is that they drop the same ones, or
+    the embedding rows would be offset against the structural features.
+    """
+    structure = create_test_structure("HHCC")
+    for res_id, name in ((1, "HID"), (2, "HIE"), (3, "CYX"), (4, "CYS")):
+        structure.res_name[structure.res_id == res_id] = name
+    assert len(structure_sequence(structure)) == len(build_residue_features(structure))

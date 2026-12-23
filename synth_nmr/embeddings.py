@@ -126,13 +126,34 @@ def structure_sequence(structure: Any) -> str:
     import biotite.structure as struc
 
     from .data_pipeline import _one_letter_code
+    from .neural_shifts import _AA_ALIASES
 
     protein_mask: np.ndarray = struc.filter_amino_acids(structure)
     structure = structure[protein_mask]
     if structure.array_length() == 0:
         return ""
     res_starts: np.ndarray = struc.get_residue_starts(structure)
-    return "".join(_one_letter_code(str(structure.res_name[s])) for s in res_starts)
+
+    def _code(res_name: str) -> str:
+        # Mirror the alias handling of the hand-designed features (HID/HIE/HIP
+        # to HIS, CYX to CYS). biotite's filter_amino_acids drops those names
+        # before either path sees them, so today this changes nothing; it is
+        # here so the two feature blocks keep describing a residue the same
+        # way if that filter ever admits them.
+        return _one_letter_code(_AA_ALIASES.get(res_name, res_name))
+
+    return "".join(_code(str(structure.res_name[s])) for s in res_starts)
+
+
+def _resolve_repo(model_name: str) -> str:
+    """
+    Full Hugging Face repo id for a checkpoint name.
+
+    A bare name such as ``esm2_t6_8M_UR50D`` means facebook's release of it.
+    A name that already carries an owner is left alone, so a fine-tuned fork
+    can be used.
+    """
+    return model_name if "/" in model_name else f"facebook/{model_name}"
 
 
 def _cache_path(sequence: str, model_name: str, cache_dir: str) -> str:
@@ -141,11 +162,18 @@ def _cache_path(sequence: str, model_name: str, cache_dir: str) -> str:
 
     The file name is a hash of the sequence, since sequences are too long to
     be file names and a hash collision is not a practical concern here. The
-    checkpoint name is a directory rather than part of the hash, so a cache
-    for one model can be inspected or deleted on its own.
+    checkpoint is a directory rather than part of the hash, so a cache for one
+    model can be inspected or deleted on its own.
+
+    The directory carries the whole repo id, owner included. Keying on the
+    bare name would let a fine-tuned ``myorg/esm2_t6_8M_UR50D`` read
+    facebook's vectors out of the cache: the width matches, so the shape guard
+    in embed_sequence would not notice, and the wrong embedding would be
+    returned in silence.
     """
     digest = hashlib.sha256(sequence.encode("ascii")).hexdigest()[:32]
-    return os.path.join(cache_dir, model_name.split("/")[-1], f"{digest}.npy")
+    directory = _resolve_repo(model_name).replace("/", "__")
+    return os.path.join(cache_dir, directory, f"{digest}.npy")
 
 
 def _load_model(model_name: str) -> Tuple[Any, Any]:
@@ -156,7 +184,10 @@ def _load_model(model_name: str) -> Tuple[Any, Any]:
     absent, which is the common case: the dependency is optional.
     """
     try:
-        import torch
+        # torch is imported only to check it is installed, so that a missing
+        # one is reported with the same instructions rather than as a bare
+        # ImportError from the first tensor call.
+        import torch  # noqa: F401
         from transformers import AutoTokenizer, EsmModel
     except ImportError as exc:
         raise ImportError(
@@ -164,7 +195,7 @@ def _load_model(model_name: str) -> Tuple[Any, Any]:
             'Install with: pip install "synth-nmr[embeddings]"'
         ) from exc
 
-    repo = model_name if "/" in model_name else f"facebook/{model_name}"
+    repo = _resolve_repo(model_name)
     logger.info("Loading ESM-2 checkpoint %s (downloads on first use)", repo)
     tokenizer = AutoTokenizer.from_pretrained(repo)
     # add_pooling_layer=False: the pooler is a whole-sequence head that the
@@ -174,9 +205,11 @@ def _load_model(model_name: str) -> Tuple[Any, Any]:
     model.eval()
     # Inference only: no gradients flow into the language model, which is used
     # as a frozen feature extractor rather than fine-tuned.
+    # Freeze per parameter rather than through the global autograd flag: the
+    # caller may be inside torch.no_grad(), or may be mid-training with
+    # gradients needed elsewhere, and this function must not change either.
     for param in model.parameters():
         param.requires_grad_(False)
-    torch.set_grad_enabled(True)  # leave the global flag as it was found
     return tokenizer, model
 
 
@@ -259,9 +292,12 @@ def embed_sequence(
             return cached.astype(np.float32, copy=False)
         logger.warning("Ignoring cache entry %s with unexpected shape %s", path, cached.shape)
 
+    # Load first: _load_model reports a missing dependency with instructions,
+    # which a bare `import torch` here would pre-empt.
+    tokenizer, model = _load_model(model_name)
+
     import torch
 
-    tokenizer, model = _load_model(model_name)
     out = np.zeros((len(sequence), dim), dtype=np.float32)
 
     for start, end, keep_start, keep_end in _windows(len(sequence)):
