@@ -637,3 +637,43 @@ def test_sequence_and_features_agree_on_amber_named_residues():
     for res_id, name in ((1, "HID"), (2, "HIE"), (3, "CYX"), (4, "CYS")):
         structure.res_name[structure.res_id == res_id] = name
     assert len(structure_sequence(structure)) == len(build_residue_features(structure))
+
+
+@needs_torch
+def test_predictor_embeds_through_the_configured_checkpoint(monkeypatch):
+    """A configured predictor passes its model and cache directory through."""
+    from synth_nmr import embeddings as embeddings_module
+    from synth_nmr.neural_shifts import NeuralShiftPredictor
+
+    seen = {}
+
+    def fake_embed_structure(structure, model_name=None, cache_dir=None):
+        seen["model_name"] = model_name
+        seen["cache_dir"] = cache_dir
+        return np.zeros((len(structure_sequence(structure)), 480), dtype=np.float32)
+
+    monkeypatch.setattr(embeddings_module, "embed_structure", fake_embed_structure)
+
+    predictor = NeuralShiftPredictor.__new__(NeuralShiftPredictor)
+    predictor.embedding_model = "esm2_t12_35M_UR50D"
+    predictor.embedding_cache_dir = "/tmp/example-cache"
+
+    structure = create_test_structure("ACDEFG")
+    out = predictor._embed(structure)
+
+    assert out is not None
+    assert out.shape == (6, 480)
+    assert seen["model_name"] == "esm2_t12_35M_UR50D"
+    assert seen["cache_dir"] == "/tmp/example-cache"
+
+
+@needs_torch
+def test_predictor_without_an_embedding_does_no_work():
+    """The default path must not reach for a language model at all."""
+    from synth_nmr.neural_shifts import NeuralShiftPredictor
+
+    predictor = NeuralShiftPredictor.__new__(NeuralShiftPredictor)
+    predictor.embedding_model = None
+    predictor.embedding_cache_dir = None
+    assert predictor._embed(create_test_structure("ACDEFG")) is None
+    assert predictor._embedding_width() == 0
