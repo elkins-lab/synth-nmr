@@ -12,6 +12,8 @@ For dchi_ax = 1e-32 m^3 at r = 10 Angstrom (1e-9 m) the prefactor is
 the z axis (3 cos^2 theta - 1 = 2) has PCS = 0.530516 ppm.
 """
 
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+
 import biotite.structure as struc
 import numpy as np
 import pytest
@@ -25,7 +27,16 @@ from synth_nmr.rdc import _rotation_from_zyz, _zyz_euler_angles
 UNIT_AT_10A = 1e6 * 1e-32 / (12 * np.pi * 1e-27)
 
 
-def _atoms(positions, names=None, chain_ids=None):
+#: Atom positions as either a list of triples or an (n, 3) array: the tests
+#: pass both forms to the helper below.
+Positions = Union[Sequence[Sequence[float]], np.ndarray]
+
+
+def _atoms(
+    positions: Positions,
+    names: Optional[Sequence[str]] = None,
+    chain_ids: Optional[Sequence[str]] = None,
+) -> struc.AtomArray:
     """One atom per position, each in its own residue, named 'H' by default."""
     atoms = []
     for i, pos in enumerate(positions):
@@ -42,13 +53,13 @@ def _atoms(positions, names=None, chain_ids=None):
     return struc.array(atoms)
 
 
-def _pcs_list(structure, **kwargs):
+def _pcs_list(structure: struc.AtomArray, **kwargs: Any) -> List[float]:
     """PCS values in atom order, for structures with one atom per residue."""
     result = calculate_pcs(structure, **kwargs)
     return [result[str(a.chain_id)][int(a.res_id)][str(a.atom_name)] for a in structure]
 
 
-def test_hand_computed_scale():
+def test_hand_computed_scale() -> None:
     # Sanity check on the constant the other tests rely on.
     assert UNIT_AT_10A == pytest.approx(0.2652582, rel=1e-6)
 
@@ -56,7 +67,7 @@ def test_hand_computed_scale():
 # --- Angular dependence (axial tensor) ------------------------------------------
 
 
-def test_axial_tensor_on_and_off_the_z_axis():
+def test_axial_tensor_on_and_off_the_z_axis() -> None:
     magic = np.degrees(np.arccos(1 / np.sqrt(3)))  # 54.7356 degrees
     t = np.radians(magic)
     positions = [
@@ -75,7 +86,7 @@ def test_axial_tensor_on_and_off_the_z_axis():
     assert pcs[4] == pytest.approx(0.0, abs=1e-6)
 
 
-def test_axial_tensor_at_an_intermediate_angle():
+def test_axial_tensor_at_an_intermediate_angle() -> None:
     # theta = 30 degrees: 3 cos^2(30) - 1 = 3 * 0.75 - 1 = 1.25
     t = np.radians(30.0)
     pos = [[10 * np.sin(t), 0, 10 * np.cos(t)]]
@@ -87,7 +98,7 @@ def test_axial_tensor_at_an_intermediate_angle():
 
 
 @pytest.mark.parametrize("r, factor", [(5.0, 8.0), (10.0, 1.0), (20.0, 1 / 8), (40.0, 1 / 64)])
-def test_pcs_falls_off_as_inverse_cube(r, factor):
+def test_pcs_falls_off_as_inverse_cube(r: float, factor: float) -> None:
     (pcs,) = _pcs_list(_atoms([[0, 0, r]]), metal_position=[0, 0, 0], delta_chi_ax=1.0)
     assert pcs == pytest.approx(2 * UNIT_AT_10A * factor, rel=1e-6)
 
@@ -95,7 +106,7 @@ def test_pcs_falls_off_as_inverse_cube(r, factor):
 # --- Rhombic component -----------------------------------------------------------------
 
 
-def test_rhombic_term_on_the_x_and_y_axes():
+def test_rhombic_term_on_the_x_and_y_axes() -> None:
     # dchi_ax = 1, dchi_rh = 0.5, r = 10 A, theta = 90 (so sin^2 = 1):
     #   on x (phi = 0,  cos 2phi = +1): -1 + 1.5 * 0.5 = -0.25
     #   on y (phi = 90, cos 2phi = -1): -1 - 1.5 * 0.5 = -1.75
@@ -107,7 +118,7 @@ def test_rhombic_term_on_the_x_and_y_axes():
     assert pcs[2] == pytest.approx(2.0 * UNIT_AT_10A, rel=1e-6)
 
 
-def test_purely_rhombic_tensor_at_phi_45_is_zero():
+def test_purely_rhombic_tensor_at_phi_45_is_zero() -> None:
     # cos(2 * 45 degrees) = 0, and the axial term is off.
     pos = [[10 / np.sqrt(2), 10 / np.sqrt(2), 0]]
     (pcs,) = _pcs_list(_atoms(pos), metal_position=[0, 0, 0], delta_chi_ax=0.0, delta_chi_rh=3.0)
@@ -117,21 +128,21 @@ def test_purely_rhombic_tensor_at_phi_45_is_zero():
 # --- Sign convention -----------------------------------------------------------------
 
 
-def test_sign_convention_positive_axial_lobes():
+def test_sign_convention_positive_axial_lobes() -> None:
     """Positive dchi_ax: positive along z (the axial lobes), negative at the equator."""
     pcs = _pcs_list(_atoms([[0, 0, 12], [12, 0, 0]]), metal_position=[0, 0, 0], delta_chi_ax=2.0)
     assert pcs[0] > 0
     assert pcs[1] < 0
 
 
-def test_negative_delta_chi_inverts_every_shift():
+def test_negative_delta_chi_inverts_every_shift() -> None:
     structure = _atoms(np.random.default_rng(0).normal(scale=8, size=(20, 3)))
     plus = _pcs_list(structure, metal_position=[1, 2, 3], delta_chi_ax=5.0, delta_chi_rh=1.5)
     minus = _pcs_list(structure, metal_position=[1, 2, 3], delta_chi_ax=-5.0, delta_chi_rh=-1.5)
     np.testing.assert_allclose(minus, -np.array(plus))
 
 
-def test_shift_depends_on_nucleus_relative_to_metal_not_on_origin():
+def test_shift_depends_on_nucleus_relative_to_metal_not_on_origin() -> None:
     """The vector runs from the metal to the nucleus: moving both changes nothing."""
     rng = np.random.default_rng(1)
     positions = rng.normal(scale=8, size=(15, 3))
@@ -144,7 +155,7 @@ def test_shift_depends_on_nucleus_relative_to_metal_not_on_origin():
     np.testing.assert_allclose(a, b, rtol=1e-4)
 
 
-def test_metal_offset_from_origin_hand_value():
+def test_metal_offset_from_origin_hand_value() -> None:
     # Metal at (5, 5, 5), nucleus 10 A above it along z.
     (pcs,) = _pcs_list(_atoms([[5, 5, 15]]), metal_position=[5, 5, 5], delta_chi_ax=1.0)
     assert pcs == pytest.approx(2 * UNIT_AT_10A, rel=1e-6)
@@ -153,7 +164,7 @@ def test_metal_offset_from_origin_hand_value():
 # --- Orientation ----------------------------------------------------------------------
 
 
-def test_euler_rotation_moves_the_principal_axis():
+def test_euler_rotation_moves_the_principal_axis() -> None:
     # Ry(90) carries the principal z axis onto the molecular +x axis, so a
     # nucleus on x now sees the axial maximum and one on z the equatorial value.
     pcs = _pcs_list(
@@ -166,7 +177,7 @@ def test_euler_rotation_moves_the_principal_axis():
     assert pcs[1] == pytest.approx(-UNIT_AT_10A, rel=1e-6)
 
 
-def test_rotating_tensor_and_structure_together_changes_nothing():
+def test_rotating_tensor_and_structure_together_changes_nothing() -> None:
     rng = np.random.default_rng(2)
     positions = rng.normal(scale=10, size=(25, 3))
     angles = (35.0, 70.0, -110.0)
@@ -178,7 +189,7 @@ def test_rotating_tensor_and_structure_together_changes_nothing():
 
 
 @pytest.mark.parametrize("angles", [(0, 0, 0), (30, 45, 60), (-150, 120, 10), (90, 90, 90)])
-def test_rotation_helper_is_inverse_of_euler_extraction(angles):
+def test_rotation_helper_is_inverse_of_euler_extraction(angles: Tuple[float, float, float]) -> None:
     rotation = _rotation_from_zyz(*angles)
     assert np.linalg.det(rotation) == pytest.approx(1.0)
     np.testing.assert_allclose(rotation @ rotation.T, np.eye(3), atol=1e-12)
@@ -190,7 +201,7 @@ def test_rotation_helper_is_inverse_of_euler_extraction(angles):
 # --- Output layout and atom selection ---------------------------------------------------
 
 
-def test_nested_layout_and_default_atom_names():
+def test_nested_layout_and_default_atom_names() -> None:
     structure = _atoms(
         [[0, 0, 10], [0, 0, 11], [0, 0, 12], [10, 0, 0]],
         names=["H", "N", "CA", "H"],
@@ -208,24 +219,24 @@ def test_nested_layout_and_default_atom_names():
     )
 
 
-def test_custom_atom_names():
+def test_custom_atom_names() -> None:
     structure = _atoms([[0, 0, 10], [0, 0, 12]], names=["H", "CA"])
     result = calculate_pcs(structure, metal_position=[0, 0, 0], delta_chi_ax=1.0, atom_names=["CA"])
     assert result == {"A": {2: {"CA": pytest.approx(2 * UNIT_AT_10A / 1.728, rel=1e-6)}}}
 
 
-def test_no_matching_atoms_returns_empty(caplog):
+def test_no_matching_atoms_returns_empty(caplog: pytest.LogCaptureFixture) -> None:
     structure = _atoms([[0, 0, 10]], names=["CA"])
     assert calculate_pcs(structure, metal_position=[0, 0, 0], delta_chi_ax=1.0) == {}
     assert "No atoms named" in caplog.text
 
 
-def test_empty_structure_returns_empty():
-    empty = struc.AtomArray(0)
+def test_empty_structure_returns_empty() -> None:
+    empty: struc.AtomArray = struc.AtomArray(0)
     assert calculate_pcs(empty, metal_position=[0, 0, 0], delta_chi_ax=1.0) == {}
 
 
-def test_atom_at_the_metal_is_skipped(caplog):
+def test_atom_at_the_metal_is_skipped(caplog: pytest.LogCaptureFixture) -> None:
     structure = _atoms([[0, 0, 0], [0, 0, 10]])
     result = calculate_pcs(structure, metal_position=[0, 0, 0], delta_chi_ax=1.0)
     assert 1 not in result["A"]
@@ -233,7 +244,7 @@ def test_atom_at_the_metal_is_skipped(caplog):
     assert "exactly at the metal position" in caplog.text
 
 
-def test_zero_tensor_gives_zero_shifts():
+def test_zero_tensor_gives_zero_shifts() -> None:
     structure = _atoms(np.random.default_rng(3).normal(scale=8, size=(10, 3)))
     pcs = _pcs_list(structure, metal_position=[0, 0, 0], delta_chi_ax=0.0)
     np.testing.assert_allclose(pcs, 0.0)
@@ -242,13 +253,14 @@ def test_zero_tensor_gives_zero_shifts():
 # --- Validation ---------------------------------------------------------------------
 
 
-def test_rejects_non_atomarray():
+def test_rejects_non_atomarray() -> None:
     with pytest.raises(TypeError, match="AtomArray"):
-        calculate_pcs("nope", metal_position=[0, 0, 0], delta_chi_ax=1.0)
+        # Deliberately the wrong type, to check the error path.
+        calculate_pcs("nope", metal_position=[0, 0, 0], delta_chi_ax=1.0)  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize("metal", [[0, 0], [0, 0, 0, 0], [0, np.nan, 0], "origin"])
-def test_rejects_bad_metal_position(metal):
+def test_rejects_bad_metal_position(metal: Any) -> None:
     with pytest.raises(ValueError, match="metal_position"):
         calculate_pcs(_atoms([[0, 0, 10]]), metal_position=metal, delta_chi_ax=1.0)
 
@@ -262,18 +274,18 @@ def test_rejects_bad_metal_position(metal):
         {"delta_chi_ax": 1.0, "delta_chi_rh": np.nan},
     ],
 )
-def test_rejects_bad_tensor_components(kwargs):
+def test_rejects_bad_tensor_components(kwargs: Dict[str, Any]) -> None:
     with pytest.raises(ValueError, match="delta_chi"):
         calculate_pcs(_atoms([[0, 0, 10]]), metal_position=[0, 0, 0], **kwargs)
 
 
 @pytest.mark.parametrize("angles", [(0, 0), (0, np.nan, 0), "level"])
-def test_rejects_bad_euler_angles(angles):
+def test_rejects_bad_euler_angles(angles: Tuple[float, float, float]) -> None:
     with pytest.raises(ValueError, match="euler_angles"):
         calculate_pcs(
             _atoms([[0, 0, 10]]), metal_position=[0, 0, 0], delta_chi_ax=1.0, euler_angles=angles
         )
 
 
-def test_exported_from_package():
+def test_exported_from_package() -> None:
     assert synth_nmr.calculate_pcs is calculate_pcs

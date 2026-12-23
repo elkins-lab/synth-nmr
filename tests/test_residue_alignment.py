@@ -11,6 +11,7 @@ file. See https://github.com/elkins-lab/synth-nmr/issues/41.
 import importlib.util
 import os
 import sys
+from typing import Any, Sequence
 
 import biotite.structure as struc
 import numpy as np
@@ -24,7 +25,13 @@ needs_torch = pytest.mark.skipif(not HAS_TORCH, reason="torch not installed")
 DATA = os.path.join(os.path.dirname(__file__), "data")
 
 
-def _hetero(res_id, res_name="HOH", atom_name="O", element="O", chain_id="A"):
+def _hetero(
+    res_id: int,
+    res_name: str = "HOH",
+    atom_name: str = "O",
+    element: str = "O",
+    chain_id: str = "A",
+) -> struc.Atom:
     """A residue that filter_amino_acids rejects."""
     return struc.Atom(
         coord=[0.0, 0.0, float(res_id)],
@@ -37,25 +44,30 @@ def _hetero(res_id, res_name="HOH", atom_name="O", element="O", chain_id="A"):
     )
 
 
-def _protein():
+def _protein() -> struc.AtomArray:
     """The amino acids of the bundled test structure."""
     import biotite.structure.io as io
 
     structure = io.load_structure(os.path.join(DATA, "test.pdb"))
-    return structure[struc.filter_amino_acids(structure)]
+    # load_structure gives a stack for a multi-model file. These tests index
+    # residues of one model, so a stack would make the layout checks
+    # meaningless rather than merely ill-typed.
+    assert isinstance(structure, struc.AtomArray), "test.pdb must hold a single model"
+    protein: struc.AtomArray = structure[struc.filter_amino_acids(structure)]
+    return protein
 
 
-def _with_leading_hetero(protein):
+def _with_leading_hetero(protein: struc.AtomArray) -> struc.AtomArray:
     return struc.array([_hetero(900), *protein])
 
 
-def _with_interleaved_hetero(protein):
-    starts = struc.get_residue_starts(protein)
+def _with_interleaved_hetero(protein: struc.AtomArray) -> struc.AtomArray:
+    starts: np.ndarray = struc.get_residue_starts(protein)
     cut = starts[len(starts) // 2]
     return struc.array([*protein[:cut], _hetero(901), *protein[cut:]])
 
 
-def _with_trailing_hetero(protein):
+def _with_trailing_hetero(protein: struc.AtomArray) -> struc.AtomArray:
     """The layout that happened to work before the fix, so it must keep working."""
     return struc.array([*protein, _hetero(902)])
 
@@ -71,7 +83,7 @@ LAYOUTS = {
 
 
 @pytest.mark.parametrize("layout", sorted(LAYOUTS))
-def test_features_ignore_non_amino_acid_residues(layout):
+def test_features_ignore_non_amino_acid_residues(layout: str) -> None:
     """One row per amino acid, whatever else the structure holds."""
     protein = _protein()
     reference = build_residue_features(protein)
@@ -86,7 +98,7 @@ def test_features_ignore_non_amino_acid_residues(layout):
 
 @needs_torch
 @pytest.mark.parametrize("layout", sorted(LAYOUTS))
-def test_predict_is_unchanged_by_non_amino_acid_residues(layout):
+def test_predict_is_unchanged_by_non_amino_acid_residues(layout: str) -> None:
     """Before the fix, 'leading' and 'interleaved' raised IndexError here."""
     from synth_nmr.neural_shifts import NeuralShiftPredictor
 
@@ -103,7 +115,7 @@ def test_predict_is_unchanged_by_non_amino_acid_residues(layout):
 
 
 @needs_torch
-def test_predict_reports_a_row_count_mismatch_clearly():
+def test_predict_reports_a_row_count_mismatch_clearly() -> None:
     """A disagreement must fail where the cause is visible, not as an IndexError."""
     from synth_nmr.neural_shifts import NeuralShiftPredictor
 
@@ -114,10 +126,10 @@ def test_predict_reports_a_row_count_mismatch_clearly():
     original = predictor.model
 
     class Truncating:
-        def eval(self):
+        def eval(self) -> None:
             pass
 
-        def __call__(self, *args, **kwargs):
+        def __call__(self, *args: Any, **kwargs: Any) -> Any:
             return original(*args, **kwargs)[:-1]
 
     predictor.model = Truncating()
@@ -128,17 +140,17 @@ def test_predict_reports_a_row_count_mismatch_clearly():
 # --- The training dataset builder -------------------------------------------
 
 
-def _build_dataset(pairs):
+def _build_dataset(pairs: Sequence[Any]) -> Any:
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
     try:
-        from train_neural_shifts import build_dataset
+        from train_neural_shifts import build_dataset  # type: ignore[import-not-found]
     finally:
         sys.path.pop(0)
     return build_dataset(pairs)
 
 
 @pytest.mark.parametrize("layout", sorted(LAYOUTS))
-def test_training_dataset_is_unchanged_by_non_amino_acid_residues(layout):
+def test_training_dataset_is_unchanged_by_non_amino_acid_residues(layout: str) -> None:
     """Before the fix the structure was dropped with only a warning."""
     protein = _protein()
     res_ids = [int(protein.res_id[s]) for s in struc.get_residue_starts(protein)]
@@ -153,7 +165,7 @@ def test_training_dataset_is_unchanged_by_non_amino_acid_residues(layout):
     np.testing.assert_allclose(y, y_reference)
 
 
-def test_training_dataset_still_refuses_an_empty_result():
+def test_training_dataset_still_refuses_an_empty_result() -> None:
     """A structure with no usable residues is still an error, not an empty array."""
     protein = _protein()
     with pytest.raises(RuntimeError, match="No structures could be processed"):

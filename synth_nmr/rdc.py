@@ -25,7 +25,7 @@
 
 import logging
 from dataclasses import dataclass
-from typing import Dict, Mapping, Tuple
+from typing import Dict, Mapping, SupportsFloat, Tuple
 
 import biotite.structure as struc
 import numpy as np
@@ -414,7 +414,7 @@ def _zyz_euler_angles(rotation: np.ndarray) -> Tuple[float, float, float]:
 
 def fit_alignment_tensor(
     structure: struc.AtomArray,
-    experimental_rdcs: Mapping[int, float],
+    experimental_rdcs: Mapping[int, SupportsFloat],
 ) -> AlignmentTensorFit:
     """
     Fit the alignment tensor that best explains a set of measured N-H RDCs.
@@ -431,7 +431,7 @@ def fit_alignment_tensor(
         The structure to fit against. Must contain backbone 'N' and 'H' atoms.
         Residues are selected as in :func:`calculate_rdcs` (prolines and
         residues without an amide H are skipped).
-    experimental_rdcs : Mapping[int, float]
+    experimental_rdcs : Mapping[int, SupportsFloat]
         Measured N-H RDCs in Hz, keyed by residue ID. Residues absent from the
         structure, or without an N-H vector, are ignored with a warning.
 

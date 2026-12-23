@@ -7,7 +7,10 @@ the rows can be traced through token stripping, window stitching and caching.
 
 import importlib.util
 import os
+from pathlib import Path
+from typing import Any, Dict, List, Optional
 
+import biotite.structure as struc
 import numpy as np
 import pytest
 
@@ -32,7 +35,7 @@ FAKE_DIM = 8
 FAKE_MODEL = "esm2_t6_8M_UR50D"
 
 
-def create_test_structure(sequence_str):
+def create_test_structure(sequence_str: str) -> struc.AtomArray:
     """A minimal backbone-only structure, one residue per letter of the sequence."""
     import biotite.sequence as seq
     import biotite.structure as struc
@@ -62,15 +65,17 @@ def create_test_structure(sequence_str):
 # offset all show up as a wrong residue code rather than as plausible numbers.
 
 
-def _install_fake_model(monkeypatch, dim=FAKE_DIM, record=None):
+def _install_fake_model(
+    monkeypatch: pytest.MonkeyPatch, dim: int = FAKE_DIM, record: Optional[List[str]] = None
+) -> None:
     import torch
 
     class FakeTokenizer:
-        def __call__(self, sequence, return_tensors=None):
+        def __call__(self, sequence: str, return_tensors: Optional[str] = None) -> Any:
             return {"sequence": sequence}
 
     class FakeModel:
-        def __call__(self, sequence):
+        def __call__(self, sequence: str) -> Any:
             if record is not None:
                 record.append(sequence)
             rows = [[-1.0] * dim]  # start token
@@ -86,49 +91,49 @@ def _install_fake_model(monkeypatch, dim=FAKE_DIM, record=None):
     monkeypatch.setattr(emb, "_load_model", lambda name: (FakeTokenizer(), FakeModel()))
 
 
-def _expected(sequence, dim=FAKE_DIM):
+def _expected(sequence: str, dim: int = FAKE_DIM) -> np.ndarray:
     return np.array([[float(ord(c))] * dim for c in sequence], dtype=np.float32)
 
 
 # --- embedding_dim ----------------------------------------------------------
 
 
-def test_embedding_dim_known_models():
+def test_embedding_dim_known_models() -> None:
     assert embedding_dim("esm2_t12_35M_UR50D") == 480
     assert embedding_dim("esm2_t33_650M_UR50D") == 1280
     # The HuggingFace repo prefix is accepted and ignored.
     assert embedding_dim("facebook/esm2_t6_8M_UR50D") == 320
 
 
-def test_embedding_dim_rejects_unknown():
+def test_embedding_dim_rejects_unknown() -> None:
     with pytest.raises(ValueError, match="Unknown ESM-2 checkpoint"):
         embedding_dim("esm2_t48_15B_UR50D")
 
 
-def test_default_model_is_known():
+def test_default_model_is_known() -> None:
     assert DEFAULT_ESM2_MODEL in ESM2_MODELS
 
 
 # --- structure_sequence -----------------------------------------------------
 
 
-def test_structure_sequence_matches_residue_order():
+def test_structure_sequence_matches_residue_order() -> None:
     structure = create_test_structure("ACDEFG")
     assert structure_sequence(structure) == "ACDEFG"
 
 
-def test_structure_sequence_row_count_matches_features():
+def test_structure_sequence_row_count_matches_features() -> None:
     structure = create_test_structure("ACDEFGHIKL")
     assert len(structure_sequence(structure)) == len(build_residue_features(structure))
 
 
-def test_structure_sequence_empty_structure():
+def test_structure_sequence_empty_structure() -> None:
     import biotite.structure as struc
 
     assert structure_sequence(struc.AtomArray(0)) == ""
 
 
-def test_structure_sequence_unknown_residue_becomes_x():
+def test_structure_sequence_unknown_residue_becomes_x() -> None:
     structure = create_test_structure("AG")
     structure.res_name[structure.res_id == 1] = "UNK"
     # filter_amino_acids keeps UNK (it is a recognised residue type), so the
@@ -141,16 +146,16 @@ def test_structure_sequence_unknown_residue_becomes_x():
 # --- Window splitting -------------------------------------------------------
 
 
-def test_short_chain_is_one_window():
+def test_short_chain_is_one_window() -> None:
     assert _windows(100) == [(0, 100, 0, 100)]
     assert _windows(1022) == [(0, 1022, 0, 1022)]
 
 
 @pytest.mark.parametrize("n", [1023, 1500, 2000, 5000])
-def test_windows_cover_every_residue_exactly_once(n):
+def test_windows_cover_every_residue_exactly_once(n: int) -> None:
     windows = _windows(n)
     assert len(windows) > 1
-    covered = []
+    covered: List[int] = []
     for start, end, keep_start, keep_end in windows:
         # Every window fits the model's context and keeps only its own rows.
         assert end - start <= 1022
@@ -159,7 +164,7 @@ def test_windows_cover_every_residue_exactly_once(n):
     assert covered == list(range(n))
 
 
-def test_windows_give_interior_residues_context_on_both_sides():
+def test_windows_give_interior_residues_context_on_both_sides() -> None:
     """A kept row is never at the very edge of its window, except at the termini."""
     for start, end, keep_start, keep_end in _windows(3000):
         if start > 0:
@@ -171,7 +176,7 @@ def test_windows_give_interior_residues_context_on_both_sides():
 # --- Cache paths ------------------------------------------------------------
 
 
-def test_cache_path_varies_with_sequence_and_model():
+def test_cache_path_varies_with_sequence_and_model() -> None:
     a = _cache_path("ACDE", "esm2_t6_8M_UR50D", "/cache")
     b = _cache_path("ACDF", "esm2_t6_8M_UR50D", "/cache")
     c = _cache_path("ACDE", "esm2_t12_35M_UR50D", "/cache")
@@ -181,14 +186,14 @@ def test_cache_path_varies_with_sequence_and_model():
     assert a.endswith(".npy") and "esm2_t6_8M_UR50D" in a
 
 
-def test_cache_path_ignores_the_default_repo_prefix():
+def test_cache_path_ignores_the_default_repo_prefix() -> None:
     """A bare name and facebook's repo id are the same checkpoint."""
     assert _cache_path("ACDE", "facebook/esm2_t6_8M_UR50D", "/c") == _cache_path(
         "ACDE", "esm2_t6_8M_UR50D", "/c"
     )
 
 
-def test_cache_path_distinguishes_a_fine_tuned_fork():
+def test_cache_path_distinguishes_a_fine_tuned_fork() -> None:
     """A fork of the same name must not read the original's cached vectors.
 
     Its width is identical, so the shape guard in embed_sequence cannot catch
@@ -203,7 +208,9 @@ def test_cache_path_distinguishes_a_fine_tuned_fork():
 
 
 @needs_torch
-def test_embed_sequence_strips_start_and_end_tokens(monkeypatch, tmp_path):
+def test_embed_sequence_strips_start_and_end_tokens(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     _install_fake_model(monkeypatch)
     out = embed_sequence("ACDEFG", FAKE_MODEL, cache_dir=str(tmp_path))
     assert out.shape == (6, FAKE_DIM)
@@ -213,13 +220,15 @@ def test_embed_sequence_strips_start_and_end_tokens(monkeypatch, tmp_path):
 
 
 @needs_torch
-def test_embed_sequence_empty(monkeypatch, tmp_path):
+def test_embed_sequence_empty(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     _install_fake_model(monkeypatch)
     assert embed_sequence("", FAKE_MODEL, cache_dir=str(tmp_path)).shape == (0, FAKE_DIM)
 
 
 @needs_torch
-def test_embed_sequence_long_chain_is_stitched_correctly(monkeypatch, tmp_path):
+def test_embed_sequence_long_chain_is_stitched_correctly(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     """Every residue of a chain past the context limit keeps its own row."""
     _install_fake_model(monkeypatch)
     sequence = "ACDEFGHIKLMNPQRSTVWY" * 80  # 1600 residues, so several windows
@@ -229,8 +238,10 @@ def test_embed_sequence_long_chain_is_stitched_correctly(monkeypatch, tmp_path):
 
 
 @needs_torch
-def test_embedding_is_cached_on_disk_and_reused(monkeypatch, tmp_path):
-    calls = []
+def test_embedding_is_cached_on_disk_and_reused(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    calls: List[str] = []
     _install_fake_model(monkeypatch, record=calls)
     first = embed_sequence("ACDEFG", FAKE_MODEL, cache_dir=str(tmp_path))
     assert len(calls) == 1
@@ -243,8 +254,10 @@ def test_embedding_is_cached_on_disk_and_reused(monkeypatch, tmp_path):
 
 
 @needs_torch
-def test_use_cache_false_neither_reads_nor_writes(monkeypatch, tmp_path):
-    calls = []
+def test_use_cache_false_neither_reads_nor_writes(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    calls: List[str] = []
     _install_fake_model(monkeypatch, record=calls)
     embed_sequence("ACDEFG", FAKE_MODEL, cache_dir=str(tmp_path), use_cache=False)
     embed_sequence("ACDEFG", FAKE_MODEL, cache_dir=str(tmp_path), use_cache=False)
@@ -253,7 +266,9 @@ def test_use_cache_false_neither_reads_nor_writes(monkeypatch, tmp_path):
 
 
 @needs_torch
-def test_stale_cache_entry_of_wrong_width_is_recomputed(monkeypatch, tmp_path, caplog):
+def test_stale_cache_entry_of_wrong_width_is_recomputed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
     """A cache file from another model version must not be trusted."""
     _install_fake_model(monkeypatch)
     path = _cache_path("ACDEFG", FAKE_MODEL, str(tmp_path))
@@ -270,7 +285,9 @@ def test_stale_cache_entry_of_wrong_width_is_recomputed(monkeypatch, tmp_path, c
 
 
 @needs_torch
-def test_embed_structure_rows_align_with_features(monkeypatch, tmp_path):
+def test_embed_structure_rows_align_with_features(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     _install_fake_model(monkeypatch)
     structure = create_test_structure("ACDEFGHI")
     out = embed_structure(structure, FAKE_MODEL, cache_dir=str(tmp_path))
@@ -280,8 +297,10 @@ def test_embed_structure_rows_align_with_features(monkeypatch, tmp_path):
 
 
 @needs_torch
-def test_cached_embedder_memoises_within_a_process(monkeypatch, tmp_path):
-    calls = []
+def test_cached_embedder_memoises_within_a_process(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    calls: List[str] = []
     _install_fake_model(monkeypatch, record=calls)
     embed = cached_embedder(FAKE_MODEL, cache_dir=str(tmp_path), use_cache=False)
     structure = create_test_structure("ACDEFG")
@@ -294,7 +313,7 @@ def test_cached_embedder_memoises_within_a_process(monkeypatch, tmp_path):
 # --- Integration with build_residue_features ---------------------------------
 
 
-def test_features_concatenate_embedding_on_the_right():
+def test_features_concatenate_embedding_on_the_right() -> None:
     structure = create_test_structure("ACDEFG")
     embedding = np.arange(6 * 4, dtype=np.float32).reshape(6, 4)
     base = build_residue_features(structure)
@@ -305,28 +324,28 @@ def test_features_concatenate_embedding_on_the_right():
     np.testing.assert_allclose(widened[:, N_FEATURES:], embedding)
 
 
-def test_features_without_embedding_are_unchanged():
+def test_features_without_embedding_are_unchanged() -> None:
     structure = create_test_structure("ACDEFG")
     assert build_residue_features(structure).shape == (6, N_FEATURES)
 
 
-def test_features_reject_embedding_with_wrong_row_count():
+def test_features_reject_embedding_with_wrong_row_count() -> None:
     """A row count mismatch would silently pair residues with others' vectors."""
     structure = create_test_structure("ACDEFG")
     with pytest.raises(ValueError, match="expected \\(6, D\\)"):
         build_residue_features(structure, embedding=np.zeros((5, 4), dtype=np.float32))
 
 
-def test_features_reject_one_dimensional_embedding():
+def test_features_reject_one_dimensional_embedding() -> None:
     structure = create_test_structure("ACDEFG")
     with pytest.raises(ValueError, match="expected"):
         build_residue_features(structure, embedding=np.zeros(6, dtype=np.float32))
 
 
-def test_empty_structure_keeps_the_widened_shape():
+def test_empty_structure_keeps_the_widened_shape() -> None:
     import biotite.structure as struc
 
-    empty = struc.AtomArray(0)
+    empty: struc.AtomArray = struc.AtomArray(0)
     assert build_residue_features(empty).shape == (0, N_FEATURES)
     widened = build_residue_features(empty, embedding=np.zeros((0, 5), dtype=np.float32))
     assert widened.shape == (0, N_FEATURES + 5)
@@ -341,7 +360,7 @@ def test_empty_structure_keeps_the_widened_shape():
 
 
 @needs_torch
-def test_fresh_predictor_width_includes_the_embedding(tmp_path):
+def test_fresh_predictor_width_includes_the_embedding(tmp_path: Path) -> None:
     import torch
 
     from synth_nmr.neural_shifts import NUCLEUS_ORDER, NeuralShiftPredictor
@@ -374,7 +393,7 @@ def test_fresh_predictor_width_includes_the_embedding(tmp_path):
 
 
 @needs_torch
-def test_save_load_round_trip_preserves_the_embedding(tmp_path):
+def test_save_load_round_trip_preserves_the_embedding(tmp_path: Path) -> None:
     from synth_nmr.neural_shifts import NeuralShiftPredictor
 
     predictor = NeuralShiftPredictor.__new__(NeuralShiftPredictor)
@@ -394,7 +413,7 @@ def test_save_load_round_trip_preserves_the_embedding(tmp_path):
 
 
 @needs_torch
-def test_checkpoint_without_the_key_predates_embeddings(tmp_path):
+def test_checkpoint_without_the_key_predates_embeddings(tmp_path: Path) -> None:
     """Checkpoints written before this feature trained on the 74 features alone."""
     import torch
 
@@ -418,7 +437,7 @@ def test_checkpoint_without_the_key_predates_embeddings(tmp_path):
 
 
 @needs_torch
-def test_inconsistent_checkpoint_is_refused(tmp_path):
+def test_inconsistent_checkpoint_is_refused(tmp_path: Path) -> None:
     """Width and embedding must agree, or the predictions are meaningless."""
     import torch
 
@@ -443,7 +462,9 @@ def test_inconsistent_checkpoint_is_refused(tmp_path):
 
 
 @needs_torch
-def test_requesting_an_embedding_a_checkpoint_lacks_warns(tmp_path, caplog):
+def test_requesting_an_embedding_a_checkpoint_lacks_warns(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
     """The checkpoint's features win, so the caller must be told."""
     import torch
 
@@ -469,7 +490,7 @@ def test_requesting_an_embedding_a_checkpoint_lacks_warns(tmp_path, caplog):
 
 
 @needs_torch
-def test_bundled_checkpoint_still_loads():
+def test_bundled_checkpoint_still_loads() -> None:
     """The shipped checkpoint predates embeddings and must keep working."""
     from synth_nmr.neural_shifts import _DEFAULT_CHECKPOINT, NeuralShiftPredictor
 
@@ -483,14 +504,14 @@ def test_bundled_checkpoint_still_loads():
 # --- Cache directory and the optional dependency -----------------------------
 
 
-def test_default_cache_dir_honours_xdg(monkeypatch):
+def test_default_cache_dir_honours_xdg(monkeypatch: pytest.MonkeyPatch) -> None:
     from synth_nmr.embeddings import default_cache_dir
 
     monkeypatch.setenv("XDG_CACHE_HOME", "/tmp/xdg-example")
     assert default_cache_dir() == os.path.join("/tmp/xdg-example", "synth-nmr", "embeddings")
 
 
-def test_default_cache_dir_falls_back_to_home(monkeypatch):
+def test_default_cache_dir_falls_back_to_home(monkeypatch: pytest.MonkeyPatch) -> None:
     from synth_nmr.embeddings import default_cache_dir
 
     monkeypatch.delenv("XDG_CACHE_HOME", raising=False)
@@ -499,7 +520,7 @@ def test_default_cache_dir_falls_back_to_home(monkeypatch):
 
 
 @needs_torch
-def test_missing_transformers_explains_the_extra(monkeypatch):
+def test_missing_transformers_explains_the_extra(monkeypatch: pytest.MonkeyPatch) -> None:
     """transformers is optional, so the error has to say how to get it."""
     import sys
 
@@ -513,40 +534,40 @@ def test_missing_transformers_explains_the_extra(monkeypatch):
 
 
 @needs_torch
-def test_load_model_prefixes_the_repo_and_freezes_weights(monkeypatch):
+def test_load_model_prefixes_the_repo_and_freezes_weights(monkeypatch: pytest.MonkeyPatch) -> None:
     """The short checkpoint names map onto facebook/<name>, loaded for inference."""
     import sys
     import types
 
     from synth_nmr.embeddings import _load_model
 
-    seen = {}
+    seen: Dict[str, Any] = {}
 
     class FakeParam:
-        def __init__(self):
+        def __init__(self) -> None:
             self.frozen = False
 
-        def requires_grad_(self, flag):
+        def requires_grad_(self, flag: bool) -> None:
             self.frozen = not flag
 
     class FakeModel:
-        def __init__(self):
+        def __init__(self) -> None:
             self._params = [FakeParam()]
             self.evaluated = False
 
-        def eval(self):
+        def eval(self) -> None:
             self.evaluated = True
 
-        def parameters(self):
+        def parameters(self) -> Any:
             return self._params
 
     fake_model = FakeModel()
-    fake = types.ModuleType("transformers")
+    fake: Any = types.ModuleType("transformers")
     fake.AutoTokenizer = types.SimpleNamespace(
         from_pretrained=lambda repo: seen.setdefault("tokenizer_repo", repo)
     )
 
-    def _from_pretrained(repo, add_pooling_layer=True):
+    def _from_pretrained(repo: str, add_pooling_layer: bool = True) -> Any:
         seen["model_repo"] = repo
         seen["add_pooling_layer"] = add_pooling_layer
         return fake_model
@@ -566,7 +587,9 @@ def test_load_model_prefixes_the_repo_and_freezes_weights(monkeypatch):
 
 @needs_torch
 @pytest.mark.parametrize("grad_enabled", [True, False])
-def test_load_model_leaves_the_global_autograd_flag_alone(monkeypatch, grad_enabled):
+def test_load_model_leaves_the_global_autograd_flag_alone(
+    monkeypatch: pytest.MonkeyPatch, grad_enabled: bool
+) -> None:
     """Freezing is per parameter, so a caller's no_grad() block is not disturbed."""
     import sys
     import types
@@ -576,13 +599,13 @@ def test_load_model_leaves_the_global_autograd_flag_alone(monkeypatch, grad_enab
     from synth_nmr.embeddings import _load_model
 
     class FakeModel:
-        def eval(self):
+        def eval(self) -> None:
             pass
 
-        def parameters(self):
+        def parameters(self) -> Any:
             return []
 
-    fake = types.ModuleType("transformers")
+    fake: Any = types.ModuleType("transformers")
     fake.AutoTokenizer = types.SimpleNamespace(from_pretrained=lambda repo: None)
     fake.EsmModel = types.SimpleNamespace(
         from_pretrained=lambda repo, add_pooling_layer=True: FakeModel()
@@ -597,24 +620,24 @@ def test_load_model_leaves_the_global_autograd_flag_alone(monkeypatch, grad_enab
 
 
 @needs_torch
-def test_load_model_accepts_an_explicit_repo(monkeypatch):
+def test_load_model_accepts_an_explicit_repo(monkeypatch: pytest.MonkeyPatch) -> None:
     import sys
     import types
 
     from synth_nmr.embeddings import _load_model
 
-    seen = {}
-    fake = types.ModuleType("transformers")
+    seen: Dict[str, Any] = {}
+    fake: Any = types.ModuleType("transformers")
     fake.AutoTokenizer = types.SimpleNamespace(from_pretrained=lambda repo: None)
 
     class FakeModel:
-        def eval(self):
+        def eval(self) -> None:
             pass
 
-        def parameters(self):
+        def parameters(self) -> Any:
             return []
 
-    def _from_pretrained(repo, add_pooling_layer=True):
+    def _from_pretrained(repo: str, add_pooling_layer: bool = True) -> Any:
         seen["repo"] = repo
         return FakeModel()
 
@@ -626,7 +649,7 @@ def test_load_model_accepts_an_explicit_repo(monkeypatch):
     assert seen["repo"] == "some-org/custom-esm"
 
 
-def test_sequence_and_features_agree_on_amber_named_residues():
+def test_sequence_and_features_agree_on_amber_named_residues() -> None:
     """The two feature blocks must select the same residues, whatever the names.
 
     biotite's filter_amino_acids rejects the Amber protonation names outright,
@@ -640,14 +663,20 @@ def test_sequence_and_features_agree_on_amber_named_residues():
 
 
 @needs_torch
-def test_predictor_embeds_through_the_configured_checkpoint(monkeypatch):
+def test_predictor_embeds_through_the_configured_checkpoint(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """A configured predictor passes its model and cache directory through."""
     from synth_nmr import embeddings as embeddings_module
     from synth_nmr.neural_shifts import NeuralShiftPredictor
 
-    seen = {}
+    seen: Dict[str, Any] = {}
 
-    def fake_embed_structure(structure, model_name=None, cache_dir=None):
+    def fake_embed_structure(
+        structure: struc.AtomArray,
+        model_name: Optional[str] = None,
+        cache_dir: Optional[Path] = None,
+    ) -> np.ndarray:
         seen["model_name"] = model_name
         seen["cache_dir"] = cache_dir
         return np.zeros((len(structure_sequence(structure)), 480), dtype=np.float32)
@@ -668,7 +697,7 @@ def test_predictor_embeds_through_the_configured_checkpoint(monkeypatch):
 
 
 @needs_torch
-def test_predictor_without_an_embedding_does_no_work():
+def test_predictor_without_an_embedding_does_no_work() -> None:
     """The default path must not reach for a language model at all."""
     from synth_nmr.neural_shifts import NeuralShiftPredictor
 
