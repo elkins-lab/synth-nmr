@@ -52,6 +52,7 @@ nav:
     - NOEs (Distances): science/noes.md
     - J-Couplings (Dihedrals): science/j_couplings.md
     - RDCs (Orientations): science/rdcs.md
+    - Pseudocontact Shifts (Paramagnetic): science/paramagnetic.md
     - Ensemble NMR & MD: science/trajectory.md
   - Tutorials:
     - Basic Predictions: tutorials/basic_nmr_prediction.ipynb
@@ -65,6 +66,7 @@ nav:
     - NOEs: api/nmr.md
     - J-Coupling: api/j_coupling.md
     - RDCs: api/rdc.md
+    - Paramagnetic: api/paramagnetic.md
     - Data Pipeline: api/data_pipeline.md
     - NEF IO: api/nef_io.md
     - Neural Shifts: api/neural_shifts.md

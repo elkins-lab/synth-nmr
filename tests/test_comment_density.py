@@ -73,6 +73,7 @@ def calculate_comment_ratio(file_path):
         ("synth_nmr/nef_io.py", 0.95),
         ("synth_nmr/neural_shifts.py", 1.00),
         ("synth_nmr/nmr.py", 1.15),
+        ("synth_nmr/paramagnetic.py", 1.50),
         ("synth_nmr/rdc.py", 1.35),
         ("synth_nmr/relaxation.py", 1.10),
         ("synth_nmr/scripts/__init__.py", 0.00),

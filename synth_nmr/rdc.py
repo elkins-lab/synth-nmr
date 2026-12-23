@@ -362,6 +362,27 @@ def _tensor_from_elements(elements: np.ndarray) -> np.ndarray:
     )
 
 
+def _rotation_from_zyz(alpha: float, beta: float, gamma: float) -> np.ndarray:
+    """
+    Build the rotation ``Rz(alpha) @ Ry(beta) @ Rz(gamma)`` from angles in degrees.
+
+    The inverse of :func:`_zyz_euler_angles`. Its columns are the principal
+    axes of a tensor expressed in the molecular frame, the convention of
+    ``AlignmentTensorFit.rotation``.
+    """
+
+    def about_z(angle: float) -> np.ndarray:
+        c, s = np.cos(np.radians(angle)), np.sin(np.radians(angle))
+        return np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
+
+    def about_y(angle: float) -> np.ndarray:
+        c, s = np.cos(np.radians(angle)), np.sin(np.radians(angle))
+        return np.array([[c, 0.0, s], [0.0, 1.0, 0.0], [-s, 0.0, c]])
+
+    rotation: np.ndarray = about_z(alpha) @ about_y(beta) @ about_z(gamma)
+    return rotation
+
+
 def _zyz_euler_angles(rotation: np.ndarray) -> Tuple[float, float, float]:
     """
     Decompose a proper rotation into ZYZ Euler angles, in degrees.
