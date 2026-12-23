@@ -76,3 +76,78 @@ def test_summarize_metrics() -> None:
     assert m["bias"] == pytest.approx(1.0)
     assert -1.0 <= m["r"] <= 1.0
     assert bench.summarize([])["n"] == 0
+
+
+def test_default_pairs_are_well_formed() -> None:
+    """Each entry is (PDB_ID, chain, BMRB_ID, name), as load_pairs expects."""
+    assert bench.DEFAULT_PAIRS
+    for pdb_id, chain, bmrb_id, name in bench.DEFAULT_PAIRS:
+        assert len(pdb_id) == 4 and pdb_id.isupper(), pdb_id
+        assert chain and isinstance(chain, str), pdb_id
+        assert isinstance(bmrb_id, int) and bmrb_id > 0, pdb_id
+        assert name and isinstance(name, str), pdb_id
+
+
+def test_default_pairs_have_no_duplicates() -> None:
+    """A protein counted twice is weighted twice in the overall figures."""
+    pdb_ids = [pdb_id for pdb_id, _, _, _ in bench.DEFAULT_PAIRS]
+    bmrb_ids = [bmrb_id for _, _, bmrb_id, _ in bench.DEFAULT_PAIRS]
+    assert len(pdb_ids) == len(set(pdb_ids)), "duplicate PDB entry"
+    assert len(bmrb_ids) == len(set(bmrb_ids)), "duplicate BMRB entry"
+
+
+def _metrics(**biases: float) -> dict:
+    """Per-nucleus summarize()-shaped metrics carrying only the biases."""
+    return {n: {"n": 100, "rmse": 1.0, "mae": 1.0, "bias": b, "r": 0.9} for n, b in biases.items()}
+
+
+def test_suspect_referencing_accepts_a_sound_entry() -> None:
+    """Ubiquitin's real biases: every nucleus within a fraction of a ppm."""
+    assert bench.suspect_referencing(_metrics(N=0.20, H=-0.01, CA=-0.36, CB=0.47, C=-0.08)) is None
+
+
+def test_suspect_referencing_catches_a_shifted_carbon_channel() -> None:
+    """The O. iheyensis beta-lactamase entry rejected from the first batch.
+
+    These are its measured biases (bmr18373): the carbons are displaced by
+    3-4 ppm while N and H sit at zero, which is what a referencing error looks
+    like and what identity and coverage both fail to notice.
+    """
+    message = bench.suspect_referencing(_metrics(N=0.01, H=0.05, CA=3.10, CB=4.31))
+    assert message is not None
+    assert "CA +3.10" in message and "CB +4.31" in message
+
+
+def test_suspect_referencing_ignores_disagreeing_carbons() -> None:
+    """Carbons pushed opposite ways are not an offset, so do not say they are."""
+    assert bench.suspect_referencing(_metrics(CA=2.5, CB=-2.5)) is None
+
+
+def test_suspect_referencing_needs_every_carbon_over_threshold() -> None:
+    """One stray nucleus is not a shifted channel: CB alone must not trigger."""
+    assert bench.suspect_referencing(_metrics(CA=0.3, CB=4.0)) is None
+
+
+def test_suspect_referencing_handles_missing_and_empty_nuclei() -> None:
+    """Entries without carbonyl shifts are common and must not crash or fire."""
+    assert bench.suspect_referencing({}) is None
+    assert bench.suspect_referencing({"CA": {"n": 0, "bias": float("nan")}}) is None
+    assert bench.suspect_referencing(_metrics(N=5.0, H=1.0)) is None
+
+
+def test_build_report_warns_about_a_mis_referenced_entry(
+    caplog: Any,
+) -> None:
+    """The warning reaches the log during an ordinary run, not just in theory."""
+    pair = bench.BenchmarkPair("3LEZ", "A", 18373, "Beta-lactamase")
+    result = bench.PairResult(pair=pair, identity=1.0, coverage=1.0)
+    # Predictions displaced by +3 ppm on both carbons, with no scatter.
+    # Every nucleus must be present: build_report pools all of NUCLEI.
+    result.values["empirical"] = {n: [] for n in bench.NUCLEI}
+    result.values["empirical"]["N"] = [(120.0, 120.1), (121.0, 120.9)]
+    result.values["empirical"]["CA"] = [(55.0, 58.0), (56.0, 59.0)]
+    result.values["empirical"]["CB"] = [(30.0, 33.0), (31.0, 34.0)]
+    with caplog.at_level("WARNING"):
+        bench.build_report([result], ["empirical"])
+    assert "check the referencing" in caplog.text
+    assert "3LEZ" in caplog.text

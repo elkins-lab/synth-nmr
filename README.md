@@ -17,10 +17,10 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/elkins-lab/synth-nmr/master/images/hero_shifts_dark.png">
-  <img src="https://raw.githubusercontent.com/elkins-lab/synth-nmr/master/images/hero_shifts_light.png" alt="Six scatter panels, one per backbone nucleus, of predicted against experimental chemical shifts for 2,275 shifts from five held-out proteins. Points cluster along the y = x line. RMSE and Pearson r per nucleus: CA 1.57 ppm, r 0.952; CB 2.76 ppm, r 0.983; C 1.67 ppm, r 0.728; N 4.32 ppm, r 0.720; H 0.75 ppm, r 0.217; HA 0.38 ppm, r 0.753.">
+  <img src="https://raw.githubusercontent.com/elkins-lab/synth-nmr/master/images/hero_shifts_light.png" alt="Six scatter panels, one per backbone nucleus, of predicted against experimental chemical shifts for 7,466 shifts from eleven held-out proteins. Points cluster along the y = x line. RMSE and Pearson r per nucleus: CA 1.56 ppm, r 0.958; CB 2.68 ppm, r 0.982; C 1.60 ppm, r 0.710; N 4.47 ppm, r 0.716; H 0.77 ppm, r 0.217; HA 0.39 ppm, r 0.735.">
 </picture>
 
-<sub>Backbone shifts predicted from crystal structures, against experimental BMRB values. These five proteins are disjoint from the model's training set. Reproduce with `python scripts/make_hero_figure.py`; see [Validation](#validation).</sub>
+<sub>Backbone shifts predicted from crystal structures, against experimental BMRB values. These eleven proteins are disjoint from the model's training set. Reproduce with `python scripts/make_hero_figure.py`; see [Validation](#validation).</sub>
 
 ## Why synth-nmr?
 
@@ -128,7 +128,7 @@ python scripts/benchmark_bmrb.py --methods empirical default --markdown results.
 
 Each PDB/BMRB pair is sequence-aligned before scoring, and the script refuses pairs that do not describe the same protein. Extend the benchmark set with `--pairs your_pairs.csv`.
 
-The benchmark proteins are disjoint from the set the neural model is trained on, so the numbers it reports are a genuine held-out measure. Run it yourself rather than taking a figure on trust — five proteins is a small set, and the ¹⁵N and ¹H predictions in particular have plenty of room left.
+The benchmark proteins are disjoint from the set the neural model is trained on, so the numbers it reports are a genuine held-out measure. Run it yourself rather than taking a figure on trust — eleven proteins is still a small set, and the ¹⁵N and ¹H predictions in particular have plenty of room left.
 
 ## Command-Line Interface
 
