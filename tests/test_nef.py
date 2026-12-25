@@ -67,13 +67,13 @@ def test_write_nef_structure(tmp_path):
         content = f.read()
 
     # Headers
-    assert "_nef_nmr_meta_data.nef_format_version 1.1" in content
-    assert "save_nef_sequence" in content
-    assert "save_synthetic_noes" in content
+    assert "_nef_nmr_meta_data.format_version 1.1" in content
+    assert "save_nef_molecular_system" in content
+    assert "save_nef_distance_restraint_list_synthetic_noes" in content
 
     # Sequence check
-    assert "A 1 ALA protein" in content
-    assert "A 2 GLY protein" in content
+    assert "1 A 1 ALA start" in content
+    assert "2 A 2 GLY end" in content
 
     # Restraint check
     # 1 1 A 1 ALA H A 2 GLY H 3.000 3.500 1.800 1.0

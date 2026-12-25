@@ -27,12 +27,12 @@ def test_write_nef_file_basic(tmp_path):
 
     assert "data_synth-nmr-project" in content
     assert "_nef_nmr_meta_data.program_name synth-nmr" in content
-    assert "save_nef_sequence" in content
-    assert "save_synthetic_noes" in content
+    assert "save_nef_molecular_system" in content
+    assert "save_nef_distance_restraint_list_synthetic_noes" in content
 
     # Check sequence loop content
-    assert "A 1 GLY protein" in content
-    assert "A 2 ALA protein" in content
+    assert "1 A 1 GLY start" in content
+    assert "2 A 2 ALA end" in content
 
     # Check restraint content
     assert "1 1 A 1 GLY HA2 A 2 ALA HN 3.500 4.000 1.800 1.0" in content
@@ -55,13 +55,13 @@ def test_write_nef_relaxation(tmp_path):
     assert output_file.exists()
     content = output_file.read_text()
 
-    assert "save_R1_600MHz" in content
-    assert "save_R2_600MHz" in content
-    assert "save_Heteronuclear_NOE_600MHz" in content
+    assert "save_synth_nmr_relaxation_list_R1_600MHz" in content
+    assert "save_synth_nmr_relaxation_list_R2_600MHz" in content
+    assert "save_synth_nmr_relaxation_list_Heteronuclear_NOE_600MHz" in content
 
     # Check units
-    assert "_nef_nmr_measurement_list.measurement_unit s-1" in content  # for R1/R2
-    assert "_nef_nmr_measurement_list.measurement_unit none" in content  # for NOE
+    assert "_synth_nmr_relaxation_list.measurement_unit s-1" in content  # for R1/R2
+    assert "_synth_nmr_relaxation_list.measurement_unit none" in content  # for NOE
 
     # Check values
     # Glycine (Res 1) R1=0.9
@@ -80,7 +80,7 @@ def test_nef_sequence_conversion_unknown(tmp_path):
 
     content = output_file.read_text()
     # Expect "UNK" for X
-    assert "A 1 UNK protein" in content
+    assert "1 A 1 UNK single" in content
 
 
 def test_write_nef_chemical_shifts(tmp_path):
@@ -106,14 +106,13 @@ def test_write_nef_chemical_shifts(tmp_path):
     assert output_file.exists()
     content = output_file.read_text()
 
-    assert "save_chemical_shift_list" in content
-    assert "_nef_chemical_shift_list.shift_unit ppm" in content
+    assert "save_nef_chemical_shift_list_synthetic" in content
 
     # Check values
     # Res 1 Met pair
-    assert "A 1 MET CA 55.000" in content
+    assert "A 1 MET CA 55.000 0.100 C 13" in content
     # Res 2 Ala pair
-    assert "A 2 ALA N 122.000" in content
+    assert "A 2 ALA N 122.000 0.100 N 15" in content
 
 
 def test_write_nef_relaxation_out_of_bounds(tmp_path):
