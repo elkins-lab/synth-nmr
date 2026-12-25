@@ -58,6 +58,7 @@ dev = [
     "pytest>=7.0,<10",
     "pytest-mock>=3.10.0,<4",
     "pytest-cov>=4.0,<8",
+    "pynmrstar>=3.3,<4",  # checks that the NEF files can be read
     "ruff==0.17.8",
     "mypy==2.5.0",
 ]

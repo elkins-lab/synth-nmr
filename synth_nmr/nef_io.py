@@ -5,9 +5,96 @@ Handles writing synthetic NMR data to valid NEF files.
 
 import datetime
 import logging
+import uuid
 from typing import Dict, List
 
+from .data import ONE_TO_THREE_LETTER_CODE
+
 logger = logging.getLogger(__name__)
+
+NEF_FORMAT_VERSION = "1.1"
+
+# NEF uses one residue name for every protonation state, so force-field names
+# such as HIE become the wwPDB name. NEF describes the state in residue_variant.
+_PROTONATION_NAMES = {
+    "HID": "HIS",
+    "HIE": "HIS",
+    "HIP": "HIS",
+    "CYM": "CYS",
+    "CYX": "CYS",
+    "ASH": "ASP",
+    "GLH": "GLU",
+    "LYN": "LYS",
+}
+
+# The isotope that NMR observes for each element, by mass number.
+_NMR_ISOTOPES = {"H": 1, "C": 13, "N": 15, "F": 19, "P": 31}
+
+
+def _nef_header(sequence: str, system_name: str) -> str:
+    """
+    Return the start of a NEF file: the data block and its two required saveframes.
+
+    EDUCATIONAL NOTE - Anatomy of a NEF file:
+    =========================================
+    NEF is written in NMR-STAR syntax. Every tag must sit inside a saveframe, which
+    opens with ``save_<name>`` and closes with ``save_``. Two are mandatory:
+
+    - nef_nmr_meta_data: which program wrote the file, when, and a unique ID.
+    - nef_molecular_system: the residues, in a loop of _nef_sequence tags. The
+      other saveframes refer to residues by the chain and sequence codes here.
+
+    A dot (``.``) means "no value given".
+    """
+    # Imported here because the package imports this module while it loads.
+    from . import __version__
+
+    created = datetime.datetime.now().isoformat()
+
+    nc = f"data_{system_name}\n\n"
+
+    # 1. Metadata
+    nc += "save_nef_nmr_meta_data\n"
+    nc += "   _nef_nmr_meta_data.sf_category nef_nmr_meta_data\n"
+    nc += "   _nef_nmr_meta_data.sf_framecode nef_nmr_meta_data\n"
+    nc += "   _nef_nmr_meta_data.format_name nmr_exchange_format\n"
+    nc += f"   _nef_nmr_meta_data.format_version {NEF_FORMAT_VERSION}\n"
+    nc += "   _nef_nmr_meta_data.program_name synth-nmr\n"
+    nc += f"   _nef_nmr_meta_data.program_version {__version__}\n"
+    nc += f"   _nef_nmr_meta_data.creation_date {created}\n"
+    # The specification's form: program, timestamp, then a random part.
+    nc += f"   _nef_nmr_meta_data.uuid synth-nmr-{created}-{uuid.uuid4().hex[:10]}\n"
+    nc += "save_\n\n"
+
+    # 2. Molecular system
+    nc += "save_nef_molecular_system\n"
+    nc += "   _nef_molecular_system.sf_category nef_molecular_system\n"
+    nc += "   _nef_molecular_system.sf_framecode nef_molecular_system\n\n"
+    nc += "   loop_\n"
+    nc += "      _nef_sequence.index\n"
+    nc += "      _nef_sequence.chain_code\n"
+    nc += "      _nef_sequence.sequence_code\n"
+    nc += "      _nef_sequence.residue_name\n"
+    nc += "      _nef_sequence.linking\n"
+    nc += "      _nef_sequence.residue_variant\n"
+    nc += "      _nef_sequence.cis_peptide\n"
+
+    for i, char in enumerate(sequence, start=1):
+        res_name = ONE_TO_THREE_LETTER_CODE.get(char, "UNK")
+        # Position in the chain, which decides the terminal atoms.
+        if len(sequence) == 1:
+            linking = "single"
+        elif i == 1:
+            linking = "start"
+        elif i == len(sequence):
+            linking = "end"
+        else:
+            linking = "middle"
+        nc += f"      {i} A {i} {res_name} {linking} . .\n"
+
+    nc += "   stop_\n"
+    nc += "save_\n\n"
+    return nc
 
 
 def write_nef_file(
@@ -26,49 +113,15 @@ def write_nef_file(
 
     # NEF uses NMR-STAR syntax.
     # We will construct it manually to avoid dependencies, as our scope is limited.
+    nc = _nef_header(sequence, system_name)
 
-    # 1. Header
-    nc = "data_" + system_name + "\n"
-    nc += "\n"
-    nc += "_nef_nmr_meta_data.nef_format_version 1.1\n"
-    nc += f"_nef_nmr_meta_data.creation_date {datetime.datetime.now().isoformat()}\n"
-    nc += "_nef_nmr_meta_data.program_name synth-nmr\n"
-    nc += "\n"
-
-    # 2. Sequence (nef_sequence)
-    # We need to expand 1-letter code to residues
-    nc += "save_nef_sequence\n"
-    nc += "   _nef_sequence.sf_category nef_sequence\n"
-    nc += "   _nef_sequence.sf_framecode nef_sequence\n"
-    nc += "\n"
-    nc += "   loop_\n"
-    nc += "      _nef_sequence.chain_code\n"
-    nc += "      _nef_sequence.sequence_code\n"
-    nc += "      _nef_sequence.residue_name\n"
-    nc += "      _nef_sequence.residue_type\n"  # protein
-
-    # Mapping 1-letter to 3-letter (reuse data.py if possible, or simple map)
-    # We'll do a quick local map or import proper one.
-    # Importing from data for robustness
-    from .data import ONE_TO_THREE_LETTER_CODE
-
-    # Invert mapping for 1->3
-    # Actually ONE_TO_THREE_LETTER_CODE is {1: 3}
-    one_to_three = ONE_TO_THREE_LETTER_CODE
-
-    for i, char in enumerate(sequence):
-        res_num = i + 1
-        res_name = one_to_three.get(char, "UNK")
-        nc += f"      A {res_num} {res_name} protein\n"
-
-    nc += "   stop_\n"
-    nc += "save_\n"
-    nc += "\n"
-
-    # 3. Distance Restraints (nef_distance_restraint_list)
-    nc += "save_synthetic_noes\n"
+    # Distance Restraints (nef_distance_restraint_list)
+    nc += "save_nef_distance_restraint_list_synthetic_noes\n"
     nc += "   _nef_distance_restraint_list.sf_category nef_distance_restraint_list\n"
-    nc += "   _nef_distance_restraint_list.sf_framecode synthetic_noes\n"
+    nc += "   _nef_distance_restraint_list.sf_framecode "
+    nc += "nef_distance_restraint_list_synthetic_noes\n"
+    # Mandatory in NEF. We give distances and limits, not an energy function.
+    nc += "   _nef_distance_restraint_list.potential_type undefined\n"
     nc += "   _nef_distance_restraint_list.restraint_origin synthetic\n"
     nc += "\n"
     nc += "   loop_\n"
@@ -93,9 +146,12 @@ def write_nef_file(
         # NEF usually follows IUPAC. Biotite should output IUPAC-ish.
         # Naming is tricky (HB2 vs 2HB). We output what we have.
 
+        res_1 = _PROTONATION_NAMES.get(r["res_name_1"], r["res_name_1"])
+        res_2 = _PROTONATION_NAMES.get(r["res_name_2"], r["res_name_2"])
+
         row = f"      {idx} {idx} "
-        row += f"{r['chain_1']} {r['seq_1']} {r['res_name_1']} {r['atom_name_1']} "
-        row += f"{r['chain_2']} {r['seq_2']} {r['res_name_2']} {r['atom_name_2']} "
+        row += f"{r['chain_1']} {r['seq_1']} {res_1} {r['atom_name_1']} "
+        row += f"{r['chain_2']} {r['seq_2']} {res_2} {r['atom_name_2']} "
         row += f"{r['distance']:.3f} {r['upper_limit']:.3f} {r.get('lower_limit', 1.8):.3f} 1.0\n"
         nc += row
 
@@ -135,46 +191,29 @@ def write_nef_relaxation(
 
     logger.info(f"Writing NEF relaxation data to {filename}...")
 
-    nc = "data_" + system_name + "\n\n"
-    nc += "_nef_nmr_meta_data.nef_format_version 1.1\n"
-    nc += f"_nef_nmr_meta_data.creation_date {datetime.datetime.now().isoformat()}\n"
-    nc += "_nef_nmr_meta_data.program_name synth-nmr\n\n"
+    nc = _nef_header(sequence, system_name)
 
-    # Write Sequence (Required)
-    nc += "save_nef_sequence\n"
-    nc += "   _nef_sequence.sf_category nef_sequence\n"
-    nc += "   _nef_sequence.sf_framecode nef_sequence\n\n"
-    nc += "   loop_\n"
-    nc += "      _nef_sequence.chain_code\n"
-    nc += "      _nef_sequence.sequence_code\n"
-    nc += "      _nef_sequence.residue_name\n"
-    nc += "      _nef_sequence.residue_type\n"
-
-    from .data import ONE_TO_THREE_LETTER_CODE
-
-    for i, char in enumerate(sequence):
-        res_num = i + 1
-        res_name = ONE_TO_THREE_LETTER_CODE.get(char, "UNK")
-        nc += f"      A {res_num} {res_name} protein\n"
-    nc += "   stop_\n"
-    nc += "save_\n\n"
+    # NEF 1.1 has no category for relaxation rates. The specification asks for
+    # program-specific data to use the program's own prefix, so that other
+    # software can skip it. Hence _synth_nmr_ here, not _nef_.
 
     # Helper to write a measurement list
     def write_list(metric_name: str, nef_name: str, unit: str) -> str:
-        block = f"save_{nef_name}_{int(field_freq_mhz)}MHz\n"
-        block += "   _nef_nmr_measurement_list.sf_category nef_nmr_measurement_list\n"
-        block += f"   _nef_nmr_measurement_list.sf_framecode {nef_name}_{int(field_freq_mhz)}MHz\n"
-        block += f"   _nef_nmr_measurement_list.experiment_classification {nef_name}\n"
-        block += f"   _nef_nmr_measurement_list.measurement_unit {unit}\n"
+        frame = f"synth_nmr_relaxation_list_{nef_name}_{int(field_freq_mhz)}MHz"
+        block = f"save_{frame}\n"
+        block += "   _synth_nmr_relaxation_list.sf_category synth_nmr_relaxation_list\n"
+        block += f"   _synth_nmr_relaxation_list.sf_framecode {frame}\n"
+        block += f"   _synth_nmr_relaxation_list.experiment_classification {nef_name}\n"
+        block += f"   _synth_nmr_relaxation_list.measurement_unit {unit}\n"
         block += "\n"
         block += "   loop_\n"
-        block += "      _nef_nmr_measurement.index\n"
-        block += "      _nef_nmr_measurement.chain_code\n"
-        block += "      _nef_nmr_measurement.sequence_code\n"
-        block += "      _nef_nmr_measurement.residue_name\n"
-        block += "      _nef_nmr_measurement.atom_name\n"
-        block += "      _nef_nmr_measurement.value\n"
-        block += "      _nef_nmr_measurement.value_uncertainty\n"
+        block += "      _synth_nmr_relaxation.index\n"
+        block += "      _synth_nmr_relaxation.chain_code\n"
+        block += "      _synth_nmr_relaxation.sequence_code\n"
+        block += "      _synth_nmr_relaxation.residue_name\n"
+        block += "      _synth_nmr_relaxation.atom_name\n"
+        block += "      _synth_nmr_relaxation.value\n"
+        block += "      _synth_nmr_relaxation.value_uncertainty\n"
 
         count = 0
         sorted_ids = sorted(relaxation_data.keys())
@@ -239,12 +278,12 @@ def write_nef_chemical_shifts(
     Unlike older formats (like NMR-STAR 3.1), NEF simplifies the tags.
 
     Key Elements:
-    - save_chemical_shift_list: The saveframe container.
-    - _nef_chemical_shift_list.shift_reference_type: Usually "DSS" or "TSP" (internal standards).
+    - save_nef_chemical_shift_list_<name>: The saveframe container.
     - Loop containing:
       - chain_code / sequence_code / residue_name: Identity
       - atom_name: IUPAC name (e.g., CA, HB2)
-      - value: The shift in ppm.
+      - value: The shift in ppm, always, so NEF has no tag for the unit.
+      - element / isotope_number: The nucleus, e.g. C and 13.
 
     Compatibility:
     This format is native to CCPNMR Analysis V3 and supported by CYANA/XPLOR-NIH.
@@ -256,48 +295,23 @@ def write_nef_chemical_shifts(
     """
     logger.info(f"Writing NEF chemical shifts to {filename}...")
 
-    nc = "data_" + system_name + "\n\n"
-    # Metadata
-    nc += "_nef_nmr_meta_data.nef_format_version 1.1\n"
-    nc += f"_nef_nmr_meta_data.creation_date {datetime.datetime.now().isoformat()}\n"
-    nc += "_nef_nmr_meta_data.program_name synth-nmr\n\n"
-
-    # Write Sequence (Required)
-    nc += "save_nef_sequence\n"
-    nc += "   _nef_sequence.sf_category nef_sequence\n"
-    nc += "   _nef_sequence.sf_framecode nef_sequence\n\n"
-    nc += "   loop_\n"
-    nc += "      _nef_sequence.chain_code\n"
-    nc += "      _nef_sequence.sequence_code\n"
-    nc += "      _nef_sequence.residue_name\n"
-    nc += "      _nef_sequence.residue_type\n"
-
-    from .data import ONE_TO_THREE_LETTER_CODE
-
-    for i, char in enumerate(sequence):
-        res_num = i + 1
-        res_name = ONE_TO_THREE_LETTER_CODE.get(char, "UNK")
-        nc += f"      A {res_num} {res_name} protein\n"
-    nc += "   stop_\n"
-    nc += "save_\n\n"
+    nc = _nef_header(sequence, system_name)
 
     # Write Chemical Shifts
-    nc += "save_chemical_shift_list\n"
+    nc += "save_nef_chemical_shift_list_synthetic\n"
     nc += "   _nef_chemical_shift_list.sf_category nef_chemical_shift_list\n"
-    nc += "   _nef_chemical_shift_list.sf_framecode chemical_shift_list\n"
-    nc += "   _nef_chemical_shift_list.shift_reference_type DSS\n"
-    nc += "   _nef_chemical_shift_list.shift_unit ppm\n\n"
+    nc += "   _nef_chemical_shift_list.sf_framecode nef_chemical_shift_list_synthetic\n\n"
 
     nc += "   loop_\n"
-    nc += "      _nef_chemical_shift.index\n"
     nc += "      _nef_chemical_shift.chain_code\n"
     nc += "      _nef_chemical_shift.sequence_code\n"
     nc += "      _nef_chemical_shift.residue_name\n"
     nc += "      _nef_chemical_shift.atom_name\n"
     nc += "      _nef_chemical_shift.value\n"
     nc += "      _nef_chemical_shift.value_uncertainty\n"
+    nc += "      _nef_chemical_shift.element\n"
+    nc += "      _nef_chemical_shift.isotope_number\n"
 
-    idx = 0
     # Process chain A only for now as generator is single chain
     chain_shifts = shift_data.get("A", {})
 
@@ -318,9 +332,11 @@ def write_nef_chemical_shifts(
 
         for atom in sorted_atoms:
             val = atoms[atom]
-            idx += 1
+            # The first letter of a protein atom name is its element.
+            element = atom[0]
+            isotope = _NMR_ISOTOPES.get(element, ".")
             # Uncertainty dummy 0.1 ppm
-            nc += f"      {idx} A {res_id} {res_name} {atom} {val:.3f} 0.100\n"
+            nc += f"      A {res_id} {res_name} {atom} {val:.3f} 0.100 {element} {isotope}\n"
 
     nc += "   stop_\n"
     nc += "save_\n"
