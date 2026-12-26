@@ -24,8 +24,8 @@ def calculate_comment_ratio(file_path: str) -> float:
         f_obj = io.StringIO(content)
         tokens = list(tokenize.generate_tokens(f_obj.readline))
 
-        comment_line_indices = set()
-        code_line_indices = set()
+        comment_line_indices: set[int] = set()
+        code_line_indices: set[int] = set()
 
         for tok in tokens:
             start_line = tok.start[0]
