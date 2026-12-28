@@ -10,8 +10,8 @@ mkdocs==1.6.1
 mkdocs-material==9.8.3
 mkdocs-autorefs==1.4.5
 mkdocstrings==1.0.8
-mkdocstrings-python==2.0.11
+mkdocstrings-python==2.0.12
 mkdocs-jupyter==0.27.0
-griffe==2.4.1
-pygments==2.21.0
+griffe==2.5.0
+pygments==2.21.1
 nbconvert==7.18.0
