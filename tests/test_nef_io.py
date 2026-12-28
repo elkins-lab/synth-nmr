@@ -180,3 +180,107 @@ def test_read_nef_restraints_file_not_found(tmp_path):
     f = tmp_path / "non_existent.nef"
     r = read_nef_restraints(str(f))
     assert r == []
+
+
+def test_write_nef_chemical_shifts_multiple_chains(tmp_path):
+    """Shifts for every chain are written, each named from its own sequence."""
+    output_file = tmp_path / "two_chains.nef"
+    sequences = {"A": "MA", "B": "GW"}
+    shifts = {
+        "A": {1: {"CA": 55.0}, 2: {"CA": 52.0}},
+        "B": {1: {"CA": 45.0}, 2: {"CA": 57.5}},
+    }
+
+    write_nef_chemical_shifts(str(output_file), sequences, shifts)
+    content = output_file.read_text()
+
+    # Both chains appear in the molecular system, each numbered from 1 and each
+    # with its own start and end, so a reader does not run them together.
+    assert "      1 A 1 MET start . ." in content
+    assert "      2 A 2 ALA end . ." in content
+    assert "      3 B 1 GLY start . ." in content
+    assert "      4 B 2 TRP end . ." in content
+
+    # Residue names come from the chain's own sequence, not from chain A's.
+    assert "A 1 MET CA 55.000 0.100 C 13" in content
+    assert "B 1 GLY CA 45.000 0.100 C 13" in content
+    assert "B 2 TRP CA 57.500 0.100 C 13" in content
+
+
+def test_write_nef_chemical_shifts_single_chain_string_unchanged(tmp_path):
+    """A bare sequence string still means chain A, exactly as before."""
+    as_string = tmp_path / "string.nef"
+    as_mapping = tmp_path / "mapping.nef"
+    shifts = {"A": {1: {"CA": 55.0}}}
+
+    write_nef_chemical_shifts(str(as_string), "MA", shifts)
+    write_nef_chemical_shifts(str(as_mapping), {"A": "MA"}, shifts)
+
+    def without_timestamps(text: str) -> list[str]:
+        """Drop the two lines that differ between any two runs."""
+        return [
+            line for line in text.splitlines() if "uuid" not in line and "creation_date" not in line
+        ]
+
+    assert without_timestamps(as_string.read_text()) == without_timestamps(as_mapping.read_text())
+    assert "      1 A 1 MET start . ." in as_string.read_text()
+
+
+def test_write_nef_chemical_shifts_skips_chain_without_sequence(tmp_path, caplog):
+    """A chain with no sequence is skipped loudly, never named from another chain."""
+    output_file = tmp_path / "missing.nef"
+    shifts = {"A": {1: {"CA": 55.0}}, "B": {1: {"CA": 45.0}}}
+
+    with caplog.at_level("WARNING"):
+        write_nef_chemical_shifts(str(output_file), "MA", shifts)
+
+    content = output_file.read_text()
+    assert "A 1 MET CA 55.000" in content
+    assert " B " not in content
+    assert "No sequence given for chain B" in caplog.text
+
+
+def test_write_nef_file_declares_every_restraint_chain(tmp_path):
+    """A restraint across two chains refers only to chains the file declares."""
+    output_file = tmp_path / "inter_chain.nef"
+    restraints = [
+        {
+            "chain_1": "A",
+            "seq_1": 1,
+            "res_name_1": "MET",
+            "atom_name_1": "H",
+            "chain_2": "B",
+            "seq_2": 2,
+            "res_name_2": "TRP",
+            "atom_name_2": "HA",
+            "distance": 4.0,
+            "upper_limit": 4.5,
+        }
+    ]
+
+    write_nef_file(str(output_file), {"A": "MA", "B": "GW"}, restraints)
+    content = output_file.read_text()
+
+    declared = {
+        line.split()[1]
+        for line in content.splitlines()
+        if line.startswith("      ")
+        and len(line.split()) == 7
+        and line.split()[4] in {"start", "middle", "end", "single"}
+    }
+    assert declared == {"A", "B"}
+    assert "A 1 MET H B 2 TRP HA" in content
+
+
+def test_write_nef_relaxation_names_its_chain(tmp_path, caplog):
+    """Relaxation rows carry no chain, so the chain used is named, and said once."""
+    output_file = tmp_path / "relax.nef"
+    rates = {1: {"R1": 1.5, "R2": 12.0, "NOE": 0.8}}
+
+    with caplog.at_level("WARNING"):
+        write_nef_relaxation(str(output_file), {"A": "MA", "B": "GW"}, rates)
+
+    content = output_file.read_text()
+    # The rows go to chain A, the first chain, and the file says the rest are absent.
+    assert "1 A 1 MET N 1.5000" in content
+    assert "Chains B are not represented" in caplog.text

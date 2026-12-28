@@ -6,7 +6,7 @@ Handles writing synthetic NMR data to valid NEF files.
 import datetime
 import logging
 import uuid
-from typing import Dict, List
+from typing import Dict, List, Mapping, Union
 
 from .data import ONE_TO_THREE_LETTER_CODE
 
@@ -31,7 +31,35 @@ _PROTONATION_NAMES = {
 _NMR_ISOTOPES = {"H": 1, "C": 13, "N": 15, "F": 19, "P": 31}
 
 
-def _nef_header(sequence: str, system_name: str) -> str:
+# A sequence argument is either one chain's one-letter sequence, which is chain A,
+# or a mapping of chain code to that chain's sequence.
+SequenceArg = Union[str, Mapping[str, str]]
+
+
+def _as_chain_sequences(sequence: SequenceArg) -> Dict[str, str]:
+    """
+    Return the sequence argument as a chain code to sequence mapping.
+
+    A bare string is the single chain ``A``, which is what every caller passed
+    before multi-chain output existed.
+    """
+    if isinstance(sequence, str):
+        return {"A": sequence}
+    # Chain codes can arrive as numpy strings from a parsed structure.
+    chains = {str(code): str(seq) for code, seq in sequence.items()}
+    # An empty mapping would leave the callers with no chain to write to, so give
+    # them the same empty chain A that an empty sequence string gives.
+    return chains or {"A": ""}
+
+
+def _residue_name(sequence: str, sequence_code: int) -> str:
+    """Return the three-letter name of a 1-based position, or UNK if out of range."""
+    if 1 <= sequence_code <= len(sequence):
+        return ONE_TO_THREE_LETTER_CODE.get(sequence[sequence_code - 1], "UNK")
+    return "UNK"
+
+
+def _nef_header(sequence: SequenceArg, system_name: str) -> str:
     """
     Return the start of a NEF file: the data block and its two required saveframes.
 
@@ -42,7 +70,8 @@ def _nef_header(sequence: str, system_name: str) -> str:
 
     - nef_nmr_meta_data: which program wrote the file, when, and a unique ID.
     - nef_molecular_system: the residues, in a loop of _nef_sequence tags. The
-      other saveframes refer to residues by the chain and sequence codes here.
+      other saveframes refer to residues by the chain and sequence codes here, so
+      every chain a later frame mentions must appear in this loop.
 
     A dot (``.``) means "no value given".
     """
@@ -79,18 +108,25 @@ def _nef_header(sequence: str, system_name: str) -> str:
     nc += "      _nef_sequence.residue_variant\n"
     nc += "      _nef_sequence.cis_peptide\n"
 
-    for i, char in enumerate(sequence, start=1):
-        res_name = ONE_TO_THREE_LETTER_CODE.get(char, "UNK")
-        # Position in the chain, which decides the terminal atoms.
-        if len(sequence) == 1:
-            linking = "single"
-        elif i == 1:
-            linking = "start"
-        elif i == len(sequence):
-            linking = "end"
-        else:
-            linking = "middle"
-        nc += f"      {i} A {i} {res_name} {linking} . .\n"
+    # index counts rows across the whole loop; sequence_code restarts per chain,
+    # because NEF identifies a residue by its chain and its number within it.
+    index = 0
+    for chain_code, chain_seq in sorted(_as_chain_sequences(sequence).items()):
+        for i, char in enumerate(chain_seq, start=1):
+            index += 1
+            res_name = ONE_TO_THREE_LETTER_CODE.get(char, "UNK")
+            # Position in the chain, which decides the terminal atoms. Each chain
+            # has its own start and end: a linking of "end" is what tells a reader
+            # the chain stops here rather than running into the next one.
+            if len(chain_seq) == 1:
+                linking = "single"
+            elif i == 1:
+                linking = "start"
+            elif i == len(chain_seq):
+                linking = "end"
+            else:
+                linking = "middle"
+            nc += f"      {index} {chain_code} {i} {res_name} {linking} . .\n"
 
     nc += "   stop_\n"
     nc += "save_\n\n"
@@ -98,14 +134,20 @@ def _nef_header(sequence: str, system_name: str) -> str:
 
 
 def write_nef_file(
-    filename: str, sequence: str, restraints: List[Dict], system_name: str = "synth-nmr-project"
+    filename: str,
+    sequence: SequenceArg,
+    restraints: List[Dict],
+    system_name: str = "synth-nmr-project",
 ) -> None:
     """
     Write a minimal valid NEF file containing sequence and distance restraints.
 
     Args:
         filename: Output filepath.
-        sequence: Amino acid sequence string (1-letter code).
+        sequence: One chain's amino acid sequence (1-letter code), which is taken
+            as chain A, or a {chain_code: sequence} mapping. The restraint rows
+            carry their own chain codes, so a restraint between two chains needs
+            the mapping, or it will refer to a chain the file never declares.
         restraints: List of restraint dicts from nmr.calculate_synthetic_noes.
         system_name: Name for the NEF saveframe.
     """
@@ -166,7 +208,7 @@ def write_nef_file(
 
 def write_nef_relaxation(
     filename: str,
-    sequence: str,
+    sequence: SequenceArg,
     relaxation_data: Dict[int, Dict[str, float]],
     field_freq_mhz: float = 600.0,
     system_name: str = "synth-nmr-project",
@@ -192,6 +234,19 @@ def write_nef_relaxation(
     logger.info(f"Writing NEF relaxation data to {filename}...")
 
     nc = _nef_header(sequence, system_name)
+
+    # relaxation_data is keyed by residue number alone, with no chain, so these
+    # rows can only belong to one chain. Name it rather than assuming "A", and
+    # say so when there is more than one chain to choose from.
+    chain_sequences = _as_chain_sequences(sequence)
+    relax_chain, relax_seq = sorted(chain_sequences.items())[0]
+    if len(chain_sequences) > 1:
+        logger.warning(
+            "Relaxation data carries no chain, so every rate is written as chain %s. "
+            "Chains %s are not represented.",
+            relax_chain,
+            ", ".join(sorted(chain_sequences)[1:]),
+        )
 
     # NEF 1.1 has no category for relaxation rates. The specification asks for
     # program-specific data to use the program's own prefix, so that other
@@ -226,21 +281,14 @@ def write_nef_relaxation(
             if val is None:
                 continue
 
-            # Map rid to res_name?
-            # We only have sequence string. 'rid' is 1-based index?
-            # 'rid' in relaxation.py comes from struct.res_id.
-            # Assuming struct.res_id matches 1..N of sequence.
-            # Check bounds
-            if rid < 1 or rid > len(sequence):
-                res_n = "UNK"
-            else:
-                s_char = sequence[rid - 1]
-                res_n = ONE_TO_THREE_LETTER_CODE.get(s_char, "UNK")
+            # 'rid' comes from struct.res_id in relaxation.py, and is assumed to
+            # match 1..N of the chain's sequence.
+            res_n = _residue_name(relax_seq, rid)
 
             count += 1
             # Uncertainty dummy 5%
             err = abs(val * 0.05)
-            block += f"      {count} A {rid} {res_n} N {val:.4f} {err:.4f}\n"
+            block += f"      {count} {relax_chain} {rid} {res_n} N {val:.4f} {err:.4f}\n"
 
         block += "   stop_\n"
         block += "save_\n\n"
@@ -265,7 +313,7 @@ def write_nef_relaxation(
 
 def write_nef_chemical_shifts(
     filename: str,
-    sequence: str,
+    sequence: SequenceArg,
     shift_data: Dict[str, Dict[int, Dict[str, float]]],
     system_name: str = "synth-nmr-project",
 ) -> None:
@@ -290,7 +338,10 @@ def write_nef_chemical_shifts(
 
     Args:
         filename: Output filename
-        sequence: Sequence string
+        sequence: One chain's sequence, which is taken as chain A, or a
+            {chain_code: sequence} mapping. Shifts for a chain missing from the
+            mapping are skipped with a warning, because its residues cannot be
+            named.
         shift_data: Dict[chain -> res_id -> atom_name -> shift]
     """
     logger.info(f"Writing NEF chemical shifts to {filename}...")
@@ -312,31 +363,42 @@ def write_nef_chemical_shifts(
     nc += "      _nef_chemical_shift.element\n"
     nc += "      _nef_chemical_shift.isotope_number\n"
 
-    # Process chain A only for now as generator is single chain
-    chain_shifts = shift_data.get("A", {})
+    # Every chain the shifts cover, not only A. A chain with no sequence cannot
+    # have its residues named, and writing it with the wrong names would be worse
+    # than leaving it out, so say plainly that it is being skipped.
+    chain_sequences = _as_chain_sequences(sequence)
+    for chain_code in sorted(str(code) for code in shift_data):
+        if chain_code not in chain_sequences:
+            logger.warning(
+                "No sequence given for chain %s, so its shifts are not written. "
+                "Pass a {chain: sequence} mapping as `sequence` to include it.",
+                chain_code,
+            )
+            continue
 
-    sorted_res = sorted(chain_shifts.keys())
-    for res_id in sorted_res:
-        # Determine Residue Name
-        if 1 <= res_id <= len(sequence):
-            aa_char = sequence[res_id - 1]
-            res_name = ONE_TO_THREE_LETTER_CODE.get(aa_char, "UNK")
-        else:
-            res_name = "UNK"
+        chain_seq = chain_sequences[chain_code]
+        # shift_data may be keyed by numpy strings, which str() above normalised.
+        chain_shifts = next(v for k, v in shift_data.items() if str(k) == chain_code)
 
-        atoms = chain_shifts[res_id]
-        # Sort atoms for clean output (N, CA, CB, C, H, HA)
-        # Custom sort order:
-        order = {"N": 1, "H": 2, "CA": 3, "HA": 4, "CB": 5, "C": 6}
-        sorted_atoms = sorted(atoms.keys(), key=lambda x: order.get(x, 99))
+        for res_id in sorted(chain_shifts.keys()):
+            res_name = _residue_name(chain_seq, res_id)
 
-        for atom in sorted_atoms:
-            val = atoms[atom]
-            # The first letter of a protein atom name is its element.
-            element = atom[0]
-            isotope = _NMR_ISOTOPES.get(element, ".")
-            # Uncertainty dummy 0.1 ppm
-            nc += f"      A {res_id} {res_name} {atom} {val:.3f} 0.100 {element} {isotope}\n"
+            atoms = chain_shifts[res_id]
+            # Sort atoms for clean output (N, CA, CB, C, H, HA)
+            # Custom sort order:
+            order = {"N": 1, "H": 2, "CA": 3, "HA": 4, "CB": 5, "C": 6}
+            sorted_atoms = sorted(atoms.keys(), key=lambda x: order.get(x, 99))
+
+            for atom in sorted_atoms:
+                val = atoms[atom]
+                # The first letter of a protein atom name is its element.
+                element = atom[0]
+                isotope = _NMR_ISOTOPES.get(element, ".")
+                # Uncertainty dummy 0.1 ppm
+                nc += (
+                    f"      {chain_code} {res_id} {res_name} {atom} "
+                    f"{val:.3f} 0.100 {element} {isotope}\n"
+                )
 
     nc += "   stop_\n"
     nc += "save_\n"
