@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-28
+
+### Added
+- **Type annotations in four more test files**, so the strict mypy hook can check them. Contributed by [@Iamgs05](https://github.com/Iamgs05) in [#48](https://github.com/elkins-lab/synth-nmr/pull/48).
+
 ### Fixed
 - **NEF output no longer silently drops every chain but A** ([#49](https://github.com/elkins-lab/synth-nmr/issues/49)). `write_nef_chemical_shifts` took shifts keyed by chain, as its docstring says, and then wrote only `shift_data.get("A", {})` under a comment reading "Process chain A only for now as generator is single chain" -- a premise that stopped being true once synth-pdb's generator grew multi-chain sequences. A two-chain structure produced a file describing one chain, with nothing warning that the other was gone, and because the result is valid NEF that parses cleanly in pynmrstar and NEF-Pipelines, the loss was invisible unless you counted the rows. `_nef_header` compounded it: it took a flat one-letter sequence and wrote the chain code as the literal `A`, so the molecular system could not declare a second chain even when a later frame referred to one, which the restraint writer did -- its rows have always carried the real chain codes. The three public writers now accept either one chain's sequence, still meaning chain A, or a `{chain_code: sequence}` mapping. Each chain is numbered from 1 with its own `start` and `end` linking, so a reader does not run two chains together, and the shift loop writes every chain it has a sequence for. A chain whose sequence is missing is skipped with a warning naming it, rather than being named from another chain's residues. Single-chain output is byte-identical apart from the timestamp. Relaxation rates are keyed by residue number with no chain at all, so they still go to one chain, but that chain is now named in the file and a warning says which chains are unrepresented instead of assuming `A` silently.
 
