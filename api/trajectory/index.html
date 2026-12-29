@@ -3533,8 +3533,8 @@ frequencies between conformations (the "fast exchange limit"), the
 NMR spectrum shows a SINGLE peak positioned at the population-weighted
 average chemical shift.</p>
 <p>For a Boltzmann ensemble that we approximate with equal-weight MD frames:</p>
-<div class="language-text highlight"><pre><span></span><code>δ_obs(nucleus) = (1/N) Σ_{i=1}^{N}  δ_i(nucleus)
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>δ_obs(nucleus) = (1/N) Σ_{i=1}^{N}  δ_i(nucleus)
+</span></code></pre></div>
 <p>This is a simple arithmetic mean — appropriate for chemical shifts because
 they depend on the instantaneous electron density distribution, which
 responds instantaneously to the nuclear coordinates.</p>
@@ -3810,13 +3810,13 @@ TypeError
 <p>The Nuclear Overhauser Effect (NOE) arises from cross-relaxation between
 two nuclear spins mediated by their through-space dipolar coupling.  The
 cross-relaxation rate σ_ij between protons i and j is:</p>
-<div class="language-text highlight"><pre><span></span><code>σ_ij  ∝  &lt;r_ij⁻⁶&gt;_t
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>σ_ij  ∝  &lt;r_ij⁻⁶&gt;_t
+</span></code></pre></div>
 <p>where &lt;·&gt;_t denotes time averaging.  The EFFECTIVE distance extracted
 from a NOESY peak volume (which is proportional to σ_ij) is:</p>
-<div class="language-text highlight"><pre><span></span><code>r_eff  =  &lt;r_ij⁻⁶&gt;^(-1/6)
-        =  [ (1/N) Σ_k  r_k⁻⁶ ]^(-1/6)
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>r_eff  =  &lt;r_ij⁻⁶&gt;^(-1/6)
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>        =  [ (1/N) Σ_k  r_k⁻⁶ ]^(-1/6)
+</span></code></pre></div>
 <p>This is called the "sixth-power average" or "r⁻⁶ average".</p>
 <p>WHY THIS MATTERS:  The r⁻⁶ average is always SHORTER than the arithmetic
 mean distance when distances vary.  The NOE is dominated by the closest
@@ -4082,8 +4082,8 @@ the average orientation of that bond relative to the external magnetic
 field, as filtered by the alignment tensor of the protein.</p>
 <p>In the fast-exchange limit (dynamics faster than the magnitude of the
 RDC ≈ Hz), the observed RDC is the time-average:</p>
-<div class="language-text highlight"><pre><span></span><code>D_obs = &lt;D(μ(t))&gt;_t  =  (1/N) Σ_k  D(μ_k)
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>D_obs = &lt;D(μ(t))&gt;_t  =  (1/N) Σ_k  D(μ_k)
+</span></code></pre></div>
 <p>This arithmetic mean is the correct averaging for RDCs, analogous to
 chemical shifts.  (It differs from NOEs, which require r⁻⁶ averaging.)</p>
 <h5 id="synth_nmr.trajectory.ensemble_average_rdcs--why-arithmetic-mean">Why arithmetic mean?</h5>
@@ -4278,10 +4278,10 @@ N-H bond vectors directly from a trajectory ensemble.</p>
 <h5 id="synth_nmr.trajectory.compute_s2_from_trajectory--physics-what-is-s2">PHYSICS — What is S²?</h5>
 <p>The order parameter S² (0 ≤ S² ≤ 1) quantifies the spatial restriction
 of a bond vector's motion on the ps-ns timescale:</p>
-<div class="language-text highlight"><pre><span></span><code>S² = 1.0 → perfectly rigid bond (no internal motion)
-S² = 0.0 → isotropically disordered bond (glass-like motion)
-S² ≈ 0.85 → typical well-ordered backbone amide
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>S² = 1.0 → perfectly rigid bond (no internal motion)
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>S² = 0.0 → isotropically disordered bond (glass-like motion)
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>S² ≈ 0.85 → typical well-ordered backbone amide
+</span></code></pre></div>
 <h5 id="synth_nmr.trajectory.compute_s2_from_trajectory--derivation-from-a-trajectory">DERIVATION FROM A TRAJECTORY:</h5>
 <p>S² = |&lt;μ&gt;|²  =  (&lt;μ_x&gt;² + &lt;μ_y&gt;² + &lt;μ_z&gt;²)</p>
 <p>This is exact under the Lipari-Szabo framework and requires no model
@@ -4597,8 +4597,8 @@ is extremely sensitive to the local dihedral angles (Karplus relationship).</p>
 transitions is faster than the reciprocal of the coupling difference),
 the observed J-coupling is the simple arithmetic mean of the
 instantaneous values:</p>
-<div class="language-text highlight"><pre><span></span><code>J_obs = &lt;J(theta(t))&gt;_t = (1/N) Σ J(theta_i)
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>J_obs = &lt;J(theta(t))&gt;_t = (1/N) Σ J(theta_i)
+</span></code></pre></div>
 <p>This is valid because the Fermi contact interaction (which dominates
 J-coupling) depends on the electron spin density, which averages
 instantaneously over nuclear positions.</p>

@@ -2072,18 +2072,18 @@ This has two benefits:
 <p>─────────────────────────────────────────────────────────────────────────────
 ARCHITECTURE — MLP Regression
 ─────────────────────────────────────────────────────────────────────────────</p>
-<div class="language-text highlight"><pre><span></span><code>Input: per-residue feature vector (74-dim, see build_residue_features)
-     │
-Linear(74 → 128) + LayerNorm + ReLU + Dropout(0.2)   Layer 1
-     │
-Linear(128 → 64) + LayerNorm + ReLU + Dropout(0.2)   Layer 2
-     │
-Linear(64 → 32)  + LayerNorm + ReLU                  Layer 3
-     │
-Linear(32 → 6)   (no activation)                     Output
-     │
-ΔCS corrections: [ΔHA, ΔCA, ΔCB, ΔC, ΔN, ΔH]  (ppm)
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Input: per-residue feature vector (74-dim, see build_residue_features)
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>     │
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>Linear(74 → 128) + LayerNorm + ReLU + Dropout(0.2)   Layer 1
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>     │
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>Linear(128 → 64) + LayerNorm + ReLU + Dropout(0.2)   Layer 2
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>     │
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>Linear(64 → 32)  + LayerNorm + ReLU                  Layer 3
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>     │
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>Linear(32 → 6)   (no activation)                     Output
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>     │
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>ΔCS corrections: [ΔHA, ΔCA, ΔCB, ΔC, ΔN, ΔH]  (ppm)
+</span></code></pre></div>
 <p>Why LayerNorm instead of BatchNorm?
   BatchNorm averages statistics across the batch dimension.  Here each sample
   is one residue, and batch sizes vary between small peptides (≤ 20 residues)
@@ -2138,15 +2138,15 @@ BENCHMARK — Empirical SPARTA+-like vs NeuralShiftPredictor on 1D3Z ubiquitin
 <p>─────────────────────────────────────────────────────────────────────────────
 USAGE
 ─────────────────────────────────────────────────────────────────────────────</p>
-<div class="language-text highlight"><pre><span></span><code>from synth_nmr.neural_shifts import NeuralShiftPredictor
-
-predictor = NeuralShiftPredictor()          # random-weight or loads default ckpt
-shifts = predictor.predict(structure)       # same dict as predict_chemical_shifts()
-
-# After training:
-predictor.save("models/neural_shifts_v1.pt")
-predictor2 = NeuralShiftPredictor(model_path="models/neural_shifts_v1.pt")
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>from synth_nmr.neural_shifts import NeuralShiftPredictor
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>predictor = NeuralShiftPredictor()          # random-weight or loads default ckpt
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>shifts = predictor.predict(structure)       # same dict as predict_chemical_shifts()
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a># After training:
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>predictor.save("models/neural_shifts_v1.pt")
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>predictor2 = NeuralShiftPredictor(model_path="models/neural_shifts_v1.pt")
+</span></code></pre></div>
 
 
 
