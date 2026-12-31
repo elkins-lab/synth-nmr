@@ -2,4 +2,5 @@
 # keep this file in step with the `dependencies` list there.
 synth-core
 numpy>=1.20
+numpy>=2.3.2; python_version >= '3.14'
 biotite>=0.35.0

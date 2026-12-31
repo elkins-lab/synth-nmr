@@ -13,6 +13,8 @@ requires-python = ">=3.11"
 dependencies = [
     "synth-core",
     "numpy>=1.20",
+    # Older versions can overwrite arrays still in use on Python 3.14 (numpy/numpy#28681)
+    "numpy>=2.3.2; python_version >= '3.14'",
     "biotite>=0.35.0",
 ]
 keywords = ["nmr", "spectroscopy", "protein", "structural biology", "computational chemistry"]
